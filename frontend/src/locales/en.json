@@ -1,0 +1,24 @@
+{
+  "app": {
+    "name": "VidyaLedger",
+    "tagline": "School fees, attendance and notices"
+  },
+  "language": {
+    "switchTo": "हिंदी"
+  },
+  "home": {
+    "welcome": "Welcome",
+    "intro": "This is the app shell. Features arrive milestone by milestone."
+  },
+  "server": {
+    "connecting": "Connecting to the server…",
+    "waking": "Waking up the server… this can take up to a minute.",
+    "connected": "Server connected",
+    "unreachable": "Can't reach the server.",
+    "retry": "Retry"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Go to home"
+  }
+}
