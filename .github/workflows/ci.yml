@@ -46,8 +46,14 @@ jobs:
       APP_ENV: test
       DATABASE_URL: postgresql+psycopg://vidyaledger:vidyaledger@localhost:5432/vidyaledger_test
       TEST_DATABASE_URL: postgresql+psycopg://vidyaledger:vidyaledger@localhost:5432/vidyaledger_test
+      S3_ENDPOINT_URL: http://localhost:9000
     steps:
       - uses: actions/checkout@v7
+      - name: System libraries for WeasyPrint (Pango, HarfBuzz)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - name: Start S3 storage (RustFS)
+        working-directory: .
+        run: docker compose up --detach --wait storage
       # setup-uv publishes no floating major tag (no `v10`), so pin the exact release.
       - uses: astral-sh/setup-uv@v10.4.0
         with:
@@ -88,8 +94,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Start database + API (docker compose)
-        run: docker compose up --detach --build --wait db api
+      - name: Start database, storage and API (docker compose)
+        run: |
+          docker compose up --detach --wait db storage
+          docker compose up --no-deps storage-init
+          docker compose up --detach --build --wait --no-deps api
       - uses: actions/setup-node@v7
         with:
           node-version-file: frontend/.nvmrc
