@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M5. Each milestone adds its endpoints here. The planned surface
+> Status: M6. Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -198,3 +198,46 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 | `GET /holidays?year=` | any user | Default: current year |
 | `POST /holidays` | HM | `{date, name}`. 409 when the date already has one |
 | `DELETE /holidays/{id}` | HM | |
+
+Also M5/M6: `GET /attendance/students/today` (staff) lists my classes (HM: all) with
+`students` on roll and how many are `marked` today, plus today's `off_reason`.
+
+## Teacher payments (M6, feature flag `payroll`)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /teacher-payments?teacher_id=&year=&page=&limit=` | HM: all/one, teacher: own only | Newest first. Adds `months[]` (`{month, total_paise, count}` over ACTIVE rows for the same filter) and `total_paise`. A teacher asking for another `teacher_id` gets 404 (PAYT-02) |
+| `POST /teacher-payments` | HM | `{teacher_id, for_month: "YYYY-MM", amount_paise, paid_on, mode, note?}`. Several per month allowed (advance + balance). 422 `PAID_ON_FUTURE`, 404 when the id isn't a teacher. Notifies the teacher. Audited |
+| `GET /teacher-payments/{id}` | HM, or the teacher it belongs to | Otherwise 404 |
+| `POST /teacher-payments/{id}/void` | HM | `{reason}` (3-300 chars). 409 `ALREADY_VOID`. Void rows stay listed and drop out of totals |
+
+## Reports (M6)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /reports/dashboard?defaulter_months=1` | HM | Generates this month's dues first if missing. `fees{billed, collected (paid against this month's dues), pending (this month still open), received (cash in this month, any month's dues), outstanding (all open dues)}`, `defaulters` count, `attendance_today` (null if flag off), `teachers_today` (null if flag off), `pending_claims` (null if UPI flag off) |
+| `GET /reports/class-fees?class_id=&month=&status=&added_by=&page=&limit=` | staff (teachers read-only) | Students on the class roll that month (ACTIVE, or LEFT after the month began). Per row: `status` PAID\|PARTIAL\|DUE\|WAIVED\|NONE (no due that month), amount, paid, balance, `total_pending_paise` (all months), `added_by_name`. `summary` covers the whole class (filters only narrow the list). `added_by_options[]` for the filter |
+| `GET /reports/defaulters?older_than_months=1&class_id=&page=&limit=` | staff | Students whose oldest DUE/PARTIAL month is at least N months before the current month. Biggest balance first. Includes the father's phone so staff can call |
+
+## CSV exports (M6, HM only)
+
+UTF-8 with BOM (Excel shows Hindi names correctly). Amounts are plain rupees (`1234.50`). Cells
+that start with `= + - @` are prefixed with `'` (CSV injection guard), except plain numbers.
+
+| Method & path | Notes |
+|---|---|
+| `GET /exports/students.csv?status=&class_id=` | Class, roll, names, phones, DOB, address, status, join/leave dates, source, added by, consent time |
+| `GET /exports/payments.csv?from=&to=` | Default: this month so far. Max one year (422 `INVALID_RANGE`). Includes invoice number, mode, reference, void reason, recorded by, note |
+| `GET /exports/attendance.csv?month=&class_id=` | Register layout: a column per day (P/A/L/H, `off`), then the month's totals and %. Flag `attendance_students` |
+| `GET /exports/defaulters.csv?older_than_months=&class_id=` | Same rows as the defaulters list, all pages |
+
+## UPI pay link and payment claims (M6, feature flag `upi_pay_link`, off by default)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /students/{id}/upi-intent?month=` | linked family, staff | `{uri, vpa, payee_name, amount_paise, note, month}`. `uri` = `upi://pay?pa=&pn=&am=&cu=INR&tn=` for one month's balance or everything pending (no month). `tn` looks like `6-A-R12-2026-07`. 409 `UPI_NOT_CONFIGURED` (no UPI ID in settings), 422 `NOTHING_TO_PAY` |
+| `POST /students/{id}/payment-claims` | student login (linked) | `{amount_paise, reference (UTR, 6-40 letters/digits, spaces ignored), paid_on, months[]?, note?}` → PENDING. 409 `DUPLICATE_REFERENCE` when the UTR is on a live claim or an active payment. Notifies the HM(s) |
+| `GET /students/{id}/payment-claims` | linked family, staff | Latest 50 |
+| `GET /payment-claims?status=&page=&limit=` | HM | |
+| `POST /payment-claims/{id}/approve` | HM | `{amount_paise?, months?}` (default: the claimed values; `months: []` = oldest first). Records a normal UPI payment (Idempotency-Key `claim:<id>`) with invoice and family notification, in the same transaction as the claim decision. 409 `CLAIM_DECIDED` |
+| `POST /payment-claims/{id}/reject` | HM | `{reason}`. The family is notified with the reason; the same UTR may be claimed again |

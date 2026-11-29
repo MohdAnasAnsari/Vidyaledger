@@ -45,3 +45,7 @@ makes them choose a new password.
 2. **More → Settings → Features**: switch off what the school won't use.
 3. **More → Teachers**: add teachers. Each gets a one-time password.
 4. Classes, subjects and the fee structure (M2/M3), then students or the Google Form (M2).
+5. **Optional: "Pay via UPI"** (M6). Set the school's UPI ID in **Settings**, then switch on
+   **UPI pay link** under **Features**. Families then see a pay button (QR code on a computer) and
+   "I have paid". Check each claim in **More → UPI payment claims** against the bank/UPI statement
+   before approving it. Approval issues a normal invoice.

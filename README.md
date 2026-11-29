@@ -19,7 +19,7 @@ Storage. Everything runs on free tiers.
 | M3 | Fees, dues job, payments, invoices (PDF) | ✅ |
 | M4 | Notifications, web push, notices/files | ✅ |
 | M5 | Student and teacher attendance | ✅ |
-| M6 | Payroll, dashboards, exports, UPI link | — |
+| M6 | Payroll, dashboards, exports, UPI link | ✅ |
 | M7 | Hardening, performance, backups, deployment | — |
 
 ## Quick start

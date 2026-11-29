@@ -384,3 +384,41 @@ family login gets one notification, with a deep link to `/attendance?month=YYYY-
 Playwright runs 2 workers (the same as CI) with a 60 s test timeout. Login waits up to 20 s. With
 four workers on one single-process API, argon2 logins and PDF renders took up to 11 s, and the
 tests flaked. *(M5, Claude)*
+
+**D-089: Payroll is records only** (owner answer, §15 Q6). There is no salary master and no
+"pending salary". The teacher page shows payments and per-month totals of active rows. Teachers
+asking for anyone else's records get 404, never 403. *(M6, Claude)*
+
+**D-090: Dashboard figures.** "Collected" is what has been allocated to this month's dues, and
+"pending" is what is still open on them, so the progress bar is about this month's bill. "Received"
+(cash taken this month for any month) and "outstanding" (all open dues) are shown underneath. The
+dashboard and the class view generate the current month's dues lazily (brief §8.3). Past months are
+never generated implicitly. *(M6, Claude)*
+
+**D-091: Defaulter = oldest unpaid month at least N months old** (default N = 1: anything unpaid
+from before this month). LEFT students stay on the list while they owe money. The HM can choose
+1/2/3/6 months. *(M6, Claude)*
+
+**D-092: The class fee view uses the current class roll.** A student appears in a month's view
+if they had joined by the end of the month and had not left before it began. A student with no due
+that month shows as "Not billed" (NONE). The summary always covers the whole class; the status and
+"added by" filters only narrow the list. *(M6, Claude)*
+
+**D-093: CSV exports are HM-only.** They hold phone numbers, addresses and dates of birth.
+Teachers can read the defaulters list on screen. Files are UTF-8 with a BOM, rupees are plain
+numbers, and text that starts with `= + - @` gets a leading `'` so spreadsheet apps cannot run it
+as a formula. *(M6, Claude)*
+
+**D-094: UPI claims are never auto-verified** (no gateway, brief §8.6). A UTR can sit on only one
+live claim, enforced by a partial unique index on (school, reference) where status ≠ REJECTED, and
+it is refused if an active payment already carries it. Approval locks the claim and records a
+normal UPI payment with the Idempotency-Key `claim:<id>` in the same commit. A second approval
+waits, then gets 409. *(M6, Claude)*
+
+**D-095: The QR code is generated in the browser** with `qrcode-generator` 2.0.4 (MIT, no
+dependencies) as a data-URL image, with no HTML injection. It is shown only on non-touch screens.
+Phones get the `upi://` button, which opens the UPI app chooser. *(M6, Claude)*
+
+**D-096: actionlint runs in CI.** `cron-jobs.yml` had a plain YAML scalar containing `: `. GitHub
+could not parse the file, so the scheduled jobs never ran, and each push only showed a 0-second
+"failure". *(M6, Claude)*

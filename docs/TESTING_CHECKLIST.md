@@ -22,7 +22,7 @@ from that spreadsheet, so the wording matches it exactly.
 | M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | ✅ 2026-11-29 (manual: INV-02 visual Hindi check, INV-03, INV-04 on real devices) |
 | M4 Notifications + notices | NOT-*, PLT-02 | ✅ 2026-11-29 (manual: NOT-05/06 push on real phones with VAPID keys, PLT-02) |
 | M5 Attendance | ATT-*, TAT-* | ✅ 2026-11-29 (manual: ATT-01 on a real phone, ATT-06 PDF on a real phone) |
-| M6 Payroll, reports, UPI | PAYT-*, INV-07 | — |
+| M6 Payroll, reports, UPI | PAYT-*, INV-07 | ✅ 2026-11-29 (manual: INV-07 UPI app on a real Android/iPhone) |
 | M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | — |
 
 ## Automated tests that don't map to a tracker row (M0)
@@ -103,7 +103,7 @@ from that spreadsheet, so the wording matches it exactly.
 | INV-04 | M3 | Student opens View and Download | Both work on Android, iPhone and laptop | P0 | Manual | All | Manual on Android, iPhone, laptop. Automated part: `e2e/fees.spec.ts` (View opens a 5-minute signed PDF URL on Chromium + WebKit) | In progress |
 | INV-05 | M3 | Signed link used after 5 min | Access denied | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_signed_link_is_short_lived_and_scoped* (1-second URL refused after expiry; API links are 300 s) | Pass |
 | INV-06 | M3 | PDF render fails (simulate storage down) | Payment still saved; 'PDF pending'; regenerate works | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_pdf_failure_keeps_the_payment_and_regenerate_fixes_it*, *test_keepalive_retries_pending_pdfs* | Pass |
-| INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | — | Not started |
+| INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | Auto: `backend/tests/test_upi.py` (link amount/note, claims approve/reject); `e2e/reports.spec.ts` (link href, claim → HM approves). Manual: tap the link on a real Android + iPhone and scan the desktop QR | Partial |
 
 ### Student attendance
 
@@ -142,9 +142,9 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| PAYT-01 | M6 | HM records teacher payment (month, date, amount) | Saved; teacher sees it in own history | P0 | Auto+Manual | All | — | Not started |
-| PAYT-02 | M6 | Teacher requests another teacher's payments | 404 | P0 | Auto | API | — | Not started |
-| PAYT-03 | M6 | HM voids a teacher payment | Status VOID with reason; totals updated | P1 | Auto | API | — | Not started |
+| PAYT-01 | M6 | HM records teacher payment (month, date, amount) | Saved; teacher sees it in own history | P0 | Auto+Manual | All | `backend/tests/test_payroll.py` › *test_hm_records_payments_and_teachers_see_only_their_own*; `e2e/reports.spec.ts` (HM records, teacher sees it in My payments) | Pass |
+| PAYT-02 | M6 | Teacher requests another teacher's payments | 404 | P0 | Auto | API | `backend/tests/test_payroll.py` › *test_hm_records_payments_and_teachers_see_only_their_own* (404 by id and by teacher filter) | Pass |
+| PAYT-03 | M6 | HM voids a teacher payment | Status VOID with reason; totals updated | P1 | Auto | API | `backend/tests/test_payroll.py` › *test_hm_voids_a_payment_and_totals_follow* | Pass |
 
 ### Security & data
 
