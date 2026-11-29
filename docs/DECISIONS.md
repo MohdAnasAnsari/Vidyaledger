@@ -472,3 +472,9 @@ request takes about 1 minute; the app shows "waking up" and retries) and has no 
 `create_school.py` runs from a laptop against the direct DB URL. `JWT_SECRET`/`JOB_TOKEN` are
 Render-generated. Supabase's free project pauses after a week without activity, which the daily
 keepalive prevents. *(M7, Claude)*
+
+**D-105: The Supabase project is in Singapore, next to Render** (Render has no India region). The
+API makes many short database round trips per request, so the API and the DB must share a region.
+Mumbai → Singapore adds about 60 ms per query, which is up to a second per page. The phone → Singapore
+hop happens once per request. Use the session pooler (5432) for migrations and backups, because the
+free direct connection is IPv6-only. The Supabase Data API is switched off. *(Deploy, Claude)*
