@@ -21,7 +21,7 @@ from that spreadsheet, so the wording matches it exactly.
 | M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | ✅ 2026-11-29 (INT-01 still needs one real Google Form test by the owner) |
 | M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | ✅ 2026-11-29 (manual: INV-02 visual Hindi check, INV-03, INV-04 on real devices) |
 | M4 Notifications + notices | NOT-*, PLT-02 | ✅ 2026-11-29 (manual: NOT-05/06 push on real phones with VAPID keys, PLT-02) |
-| M5 Attendance | ATT-*, TAT-* | — |
+| M5 Attendance | ATT-*, TAT-* | ✅ 2026-11-29 (manual: ATT-01 on a real phone, ATT-06 PDF on a real phone) |
 | M6 Payroll, reports, UPI | PAYT-*, INV-07 | — |
 | M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | — |
 
@@ -109,22 +109,22 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| ATT-01 | M5 | Teacher marks class attendance (bulk) | All saved; re-save updates, no duplicates | P0 | Auto+Manual | All | — | Not started |
-| ATT-02 | M5 | Teacher marks a non-assigned class | 403 | P0 | Auto | API | — | Not started |
-| ATT-03 | M5 | Marking on holiday / weekly off | 422 with message; HM can override | P1 | Auto | API | — | Not started |
-| ATT-04 | M5 | Teacher edits after edit window | Refused; HM can edit; audit keeps old value | P1 | Auto | API | — | Not started |
-| ATT-05 | M5 | Monthly report numbers | Working days, present, absent, half-day = 0.5, % correct | P0 | Auto | API | — | Not started |
-| ATT-06 | M5 | 1st of month job | Every student gets 'report ready' notification; PDF downloads | P0 | Auto+Manual | All | — | Not started |
-| ATT-07 | M5 | Student joined mid-month | Not listed / not counted before join date | P1 | Auto | API | — | Not started |
+| ATT-01 | M5 | Teacher marks class attendance (bulk) | All saved; re-save updates, no duplicates | P0 | Auto+Manual | All | `backend/tests/test_attendance.py` › *test_bulk_mark_and_resave_updates_without_duplicates*; `e2e/attendance.spec.ts` (teacher marks the register, parent sees the day). Manual: mark a 40-student class on a real phone | Pass |
+| ATT-02 | M5 | Teacher marks a non-assigned class | 403 | P0 | Auto | API | `backend/tests/test_attendance.py` › *test_teacher_cannot_mark_a_class_they_do_not_teach* | Pass |
+| ATT-03 | M5 | Marking on holiday / weekly off | 422 with message; HM can override | P1 | Auto | API | `backend/tests/test_attendance.py` › *test_holidays_and_weekly_offs_are_refused_unless_hm_overrides* | Pass |
+| ATT-04 | M5 | Teacher edits after edit window | Refused; HM can edit; audit keeps old value | P1 | Auto | API | `backend/tests/test_attendance.py` › *test_edit_window_for_teachers_and_hm_any_date_with_audit* | Pass |
+| ATT-05 | M5 | Monthly report numbers | Working days, present, absent, half-day = 0.5, % correct | P0 | Auto | API | `backend/tests/test_attendance.py` › *test_monthly_report_numbers* | Pass |
+| ATT-06 | M5 | 1st of month job | Every student gets 'report ready' notification; PDF downloads | P0 | Auto+Manual | All | `backend/tests/test_attendance.py` › *test_monthly_notify_job_and_pdf_report*; `e2e/attendance.spec.ts` (PDF download). Manual: open the PDF on a real phone, check Hindi names | Pass |
+| ATT-07 | M5 | Student joined mid-month | Not listed / not counted before join date | P1 | Auto | API | `backend/tests/test_attendance.py` › *test_mid_month_joiner_is_not_listed_or_counted_before_joining* | Pass |
 
 ### Teacher attendance
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| TAT-01 | M5 | Teacher taps Mark present | Today's record with server time; second tap idempotent | P0 | Auto+Manual | All | — | Not started |
-| TAT-02 | M5 | Teacher tries past/future date via API | Rejected; client date ignored | P0 | Auto | API | — | Not started |
-| TAT-03 | M5 | HM edits a teacher's day | Saved with source HEADMASTER; audit row | P0 | Auto | API | — | Not started |
-| TAT-04 | M5 | Day with no record | Shown as 'Not marked' in report | P1 | Auto | API | — | Not started |
+| TAT-01 | M5 | Teacher taps Mark present | Today's record with server time; second tap idempotent | P0 | Auto+Manual | All | `backend/tests/test_attendance.py` › *test_teacher_checks_in_once_with_server_time*; `e2e/attendance.spec.ts` (home check-in, HM sees it) | Pass |
+| TAT-02 | M5 | Teacher tries past/future date via API | Rejected; client date ignored | P0 | Auto | API | `backend/tests/test_attendance.py` › *test_teacher_checks_in_once_with_server_time* (client date ignored; past day and old note refused) | Pass |
+| TAT-03 | M5 | HM edits a teacher's day | Saved with source HEADMASTER; audit row | P0 | Auto | API | `backend/tests/test_attendance.py` › *test_hm_edits_a_teacher_day_and_unmarked_days_stay_not_marked* | Pass |
+| TAT-04 | M5 | Day with no record | Shown as 'Not marked' in report | P1 | Auto | API | `backend/tests/test_attendance.py` › *test_hm_edits_a_teacher_day_and_unmarked_days_stay_not_marked* | Pass |
 
 ### Notices & files
 

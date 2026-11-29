@@ -352,3 +352,35 @@ tier. *(M4, Claude)*
 
 **D-081: The E2E `expect` timeout is 10 s.** Four browser projects share one local API and PDF
 renderer, so the first response can be slow. *(M4, Claude)*
+
+**D-082: One attendance row per student per day**, keyed (student, date) with the class
+captured at marking time. Re-saving updates the row; it never inserts a second one. Saves for the
+same class are serialised with a row lock on the class, so two teachers saving together cannot
+race. *(M5, Claude)*
+
+**D-083: The register defaults to PRESENT.** Teachers mark only the exceptions (Absent, Leave, Half
+day) and save once. If saving fails, the marks stay on screen with a Retry button. Nothing is
+queued offline: the brief has no offline writes. *(M5, Claude)*
+
+**D-084: Working days** are the days of the month that are not a holiday or weekly off, from the
+student's join date to the earlier of their leave date and today. An off day still counts when
+attendance was actually marked on it (HM override). Percentage = (present + 0.5 × half day) /
+working days, rounded to one decimal. Leave counts as not present. *(M5, Claude)*
+
+**D-085: Teacher edit windows.** Teachers can change student attendance from today back
+`student_attendance_edit_days` days (default 0 = same day only). Teachers can add a note to their
+own day within `teacher_attendance_edit_days`. The HM can change any past date. Future dates are
+refused for everyone. *(M5, Claude)*
+
+**D-086: Teacher check-in uses server time only.** The day and timestamp come from the API clock
+(IST), so a wrong phone clock cannot backdate attendance. Days with no row show as "Not marked"
+and are never filled in automatically (owner answer, §15). *(M5, Claude)*
+
+**D-087: "Report ready" runs once per school per month.** The daily cron calls the job every day;
+a `job_runs` row (unique on school, job, period) makes every call after the first a no-op. Each
+family login gets one notification, with a deep link to `/attendance?month=YYYY-MM`. *(M5, Claude)*
+
+**D-088: The E2E school has no weekly off,** so attendance specs pass on any day of the week.
+Playwright runs 2 workers (the same as CI) with a 60 s test timeout. Login waits up to 20 s. With
+four workers on one single-process API, argon2 logins and PDF renders took up to 11 s, and the
+tests flaked. *(M5, Claude)*

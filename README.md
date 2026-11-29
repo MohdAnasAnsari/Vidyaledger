@@ -18,7 +18,7 @@ Storage. Everything runs on free tiers.
 | M2 | Academics, students, Google Form intake | ✅ |
 | M3 | Fees, dues job, payments, invoices (PDF) | ✅ |
 | M4 | Notifications, web push, notices/files | ✅ |
-| M5 | Student and teacher attendance | — |
+| M5 | Student and teacher attendance | ✅ |
 | M6 | Payroll, dashboards, exports, UPI link | — |
 | M7 | Hardening, performance, backups, deployment | — |
 

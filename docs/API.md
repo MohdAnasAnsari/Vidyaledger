@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M4. Each milestone adds its endpoints here. The planned surface
+> Status: M5. Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -148,6 +148,7 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 |---|---|
 | `POST /internal/jobs/generate-dues?month=YYYY-MM` | Default: current IST month. Idempotent, all active schools. 422 for a future month |
 | `POST /internal/jobs/keepalive` | DB ping (keeps Supabase awake) + retries invoices whose PDF is pending |
+| `POST /internal/jobs/monthly-attendance-notify?month=YYYY-MM` | Default: last month. "Report ready" notification per family, once per school per month (`job_runs`) |
 
 ## Notifications & push (M4)
 
@@ -171,3 +172,29 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 | `DELETE /notices/{id}` | author or HM | Soft delete |
 | `POST /notices/{id}/read` | student login | `{student_id?}` (default: every linked child who received it) |
 | `GET /notices/{id}/file-link?download=` | all (visibility rules) | 5-minute signed URL |
+
+## Student attendance (M5, feature flag `attendance_students`)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /attendance/students?class_id=&date=` | staff (teacher: own classes) | Roster: students on the roll that day (joined, not left) with saved `status`, plus `off_reason` (holiday / weekly off) and `editable` |
+| `POST /attendance/students/bulk` | staff (teacher: own classes) | `{class_id, date, entries:[{student_id, status}], override_holiday?}` with status PRESENT\|ABSENT\|LEAVE\|HALF_DAY → `{created, changed, unchanged}`. Upsert per (student, date), so re-saving never duplicates. Saves for one class are serialised. 422 `FUTURE_DATE` / `HOLIDAY` (HM may override) / `STUDENT_NOT_IN_CLASS`, 403 `NOT_YOUR_CLASS` / `EDIT_WINDOW_CLOSED` (teachers: today − `student_attendance_edit_days`). Every change is audited |
+| `GET /attendance/students/{id}/report?month=YYYY-MM&format=json\|pdf` | staff, or the student's own login | Day grid + summary `{working_days, present, absent, leave, half_day, not_marked, percentage}`. Working days exclude holidays/weekly offs and days before joining, after leaving or after today. % = (present + 0.5 × half day) / working days. `format=pdf` → A5 PDF |
+
+## Teacher attendance (M5, feature flag `attendance_teachers`)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /attendance/teachers/check-in` | teacher | Today (IST) with server time. 201 first time, 200 `already_marked: true` after. Any client date is ignored |
+| `GET /attendance/teachers/me/today` | teacher | Today's row or `null` |
+| `PATCH /attendance/teachers/me/note` | teacher | `{note, date?}`. `date` must be inside `teacher_attendance_edit_days` (403 otherwise) |
+| `PUT /attendance/teachers/{teacher_id}/{date}` | HM | `{status, note?}`. Saved with `source: HEADMASTER`, audited |
+| `GET /attendance/teachers?month=&teacher_id=` | HM: all/one, teacher: own | Per day `status`, `source`, `check_in_at`, `note`, `off`. Days with no row count as `not_marked` |
+
+## Holidays (M5)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /holidays?year=` | any user | Default: current year |
+| `POST /holidays` | HM | `{date, name}`. 409 when the date already has one |
+| `DELETE /holidays/{id}` | HM | |
