@@ -19,6 +19,7 @@ from app.modules.notices import router as notices_router
 from app.modules.notifications import router as notifications_router
 from app.modules.payments import router as payments_router
 from app.modules.payroll import router as payroll_router
+from app.modules.privacy import router as privacy_router
 from app.modules.reports import router as reports_router
 from app.modules.schools import router as schools_router
 from app.modules.students import router as students_router
@@ -53,6 +54,7 @@ def build_api_router() -> APIRouter:
     api.include_router(reports_router.router)
     api.include_router(reports_router.exports_router)
     api.include_router(upi_router.router)
+    api.include_router(privacy_router.router)
     return api
 
 

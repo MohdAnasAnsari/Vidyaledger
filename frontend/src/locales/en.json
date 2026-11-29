@@ -604,5 +604,11 @@
     "rejectTitle": "Reject this claim?",
     "rejectReason": "Reason (the family sees this)",
     "rejected": "Claim rejected"
+  },
+  "privacy": {
+    "export": "Download data (JSON)",
+    "anonymize": "Anonymize",
+    "anonymizeTitle": "Anonymize {{name}}?",
+    "anonymizeText": "Name, parent, phone numbers, address and date of birth are removed for good. Fees, payments, invoices and attendance stay, under \"Former student\". The family login is switched off unless a brother or sister still studies here. This can't be undone."
   }
 }

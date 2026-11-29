@@ -16,6 +16,7 @@ import {
   Skeleton,
 } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
+import { downloadFile } from '../../lib/download';
 import { formatDate, todayIST } from '../../lib/format';
 import { useClasses } from '../academics/api';
 import { useMe } from '../auth/useAuth';
@@ -230,7 +231,7 @@ function LeaveDialog({ student, onClose }: { student: Student; onClose: () => vo
   );
 }
 
-type Open = 'edit' | 'subjects' | 'leave' | 'reset' | null;
+type Open = 'edit' | 'subjects' | 'leave' | 'reset' | 'anonymize' | null;
 
 export function StudentDetailPage() {
   const { t } = useTranslation();
@@ -252,6 +253,25 @@ export function StudentDetailPage() {
     },
     onError,
   });
+  const anonymize = useMutation({
+    mutationFn: () => api.post(`/students/${id ?? ''}/anonymize`, { confirm: true }),
+    onSuccess: async () => {
+      setOpen(null);
+      await queryClient.invalidateQueries({ queryKey: ['student', id] });
+    },
+    onError,
+  });
+  const [exporting, setExporting] = useState(false);
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      await downloadFile(`/students/${id ?? ''}/export`, `student-${(id ?? '').slice(0, 8)}.json`);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setExporting(false);
+    }
+  };
   const activate = useMutation({
     mutationFn: () => api.post<StudentCreated>(`/students/${id ?? ''}/activate`),
     onSuccess: async (r) => {
@@ -322,6 +342,16 @@ export function StudentDetailPage() {
             </Button>
           </>
         )}
+        {isHM && (
+          <Button variant="secondary" busy={exporting} onClick={() => void exportData()}>
+            {t('privacy.export')}
+          </Button>
+        )}
+        {isHM && s.status === 'LEFT' && !s.full_name.startsWith('Former student #') && (
+          <Button variant="danger" onClick={() => setOpen('anonymize')}>
+            {t('privacy.anonymize')}
+          </Button>
+        )}
       </div>
 
       {open === 'edit' && <EditDialog student={s} onClose={() => setOpen(null)} />}
@@ -336,6 +366,17 @@ export function StudentDetailPage() {
         onConfirm={() => resetPin.mutate()}
       >
         {t('students.resetPinConfirm', { phone: s.father_phone })}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={open === 'anonymize'}
+        danger
+        onOpenChange={(o) => !o && setOpen(null)}
+        title={t('privacy.anonymizeTitle', { name: s.full_name })}
+        confirmLabel={t('privacy.anonymize')}
+        busy={anonymize.isPending}
+        onConfirm={() => anonymize.mutate()}
+      >
+        {t('privacy.anonymizeText')}
       </ConfirmDialog>
       <PinDialog pin={pin?.pin ?? null} phone={pin?.phone ?? null} onClose={() => setPin(null)} />
     </section>

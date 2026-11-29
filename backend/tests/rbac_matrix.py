@@ -162,4 +162,7 @@ RULES: list[Rule] = [
         {"reason": "test"},
         flags=("upi_pay_link",),
     ),
+    # ---- privacy (M7)
+    Rule("GET", "/api/v1/students/{student_id}/export", HM),
+    Rule("POST", "/api/v1/students/{student_id}/anonymize", HM, {"confirm": True}),
 ]
