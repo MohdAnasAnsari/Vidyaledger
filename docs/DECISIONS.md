@@ -248,3 +248,63 @@ can freeze time across the whole app. *(M2, Claude)*
 
 **D-058: Leaving closes the student's subjects at the leave month.** The family login stays active, so
 they can still see history and siblings. *(M2, Claude)*
+
+## M3: fees, payments, invoices
+
+**D-059: Storage tests run against a real S3 (RustFS).** Locally that is docker compose. In CI the
+backend job starts the `storage` service, and buckets are `test-invoices` and `test-notices`. This
+lets the 5-minute signed-URL expiry be tested for real (INV-05). *(M3, Claude)*
+
+**D-060: Presigned URLs use `S3_PUBLIC_ENDPOINT_URL`.** The API reaches storage at `storage:9000`
+inside compose, but the browser needs `localhost:9000`. In production both are the Supabase
+endpoint. *(M3, Claude)*
+
+**D-061: Credit = Σ active payments − Σ their allocations.** Every allocation belongs to a payment
+and is tagged `DIRECT` (made when the payment was recorded) or `CREDIT` (the payment's leftover used
+on a later due). `student_credit` is a cache. Voiding a payment drops all of its allocations from
+the totals, so the dues it covered reopen, and any other credit is then re-applied. *(M3, Claude)*
+
+**D-062: An override below the amount already paid is refused** (422 `OVERRIDE_BELOW_PAID`). Void
+the payment first. Setting a month to ₹0 marks it `WAIVED`. *(M3, Claude)*
+
+**D-063: With no months selected, a payment pays the oldest dues first (FIFO).** When the HM ticks
+specific months, any leftover stays as credit and is used automatically when the next dues appear.
+*(M3, Claude)*
+
+**D-064: The `Idempotency-Key` header is required** (8–80 characters). It is stored on the payment,
+unique per school. A replay returns the original payment with 200. Reusing a key for another
+student is 409. *(M3, Claude)*
+
+**D-065: Invoice numbers are `{prefix}/{FY}/{000001}`.** The FY (April–March) comes from the IST
+issue date. Numbers are allocated under a row lock on `invoice_counters`, so they are sequential
+with no gaps on success. 20 parallel payments are tested (PAY-08). Voided numbers are never reused.
+The balance, credit and "received by" name are snapshotted at issue, so a regenerated PDF prints the
+same figures. *(M3, Claude)*
+
+**D-066: The invoice PDF is rendered in a background task after the response.** The first WeasyPrint
+render on a cold instance can take several seconds. The request's DB session is closed before the
+render takes its own. "View invoice" retries for about 12 s while the PDF is `PDF_PENDING`. The
+daily keepalive job retries PDFs that failed, and `POST /invoices/{id}/regenerate` re-renders on
+demand. *(M3, Claude)*
+
+**D-067: The invoice lists the months this payment paid (its `DIRECT` allocations)** with their fee
+lines and any HM adjustment. A leftover is printed as "kept as advance". The paper is A5 (D-026),
+fonts are bundled Noto Sans + Noto Sans Devanagari, and Pango/HarfBuzz are installed in the Docker
+image and the CI runner. *(M3, Claude)*
+
+**D-068: One daily cron at 00:30 IST** runs keepalive plus "generate dues for the current month".
+That call is idempotent, so it creates rows only on the first run of a month and later runs heal a
+missed day. This replaces a monthly-only cron. Jobs are skipped until the repository variable
+`API_BASE_URL` is set. GitHub disables scheduled workflows in public repos after 60 days without
+commits. *(M3, Claude)*
+
+**D-069: Lazy generation.** Opening a student's ledger, or recording a payment, generates that
+student's current-month due if it is missing (idempotent). Past months are never generated silently
+(FEE-10). *(M3, Claude)*
+
+**D-070: Billing rules.** `PENDING` drafts are never billed. `LEFT` students are billed up to and
+including their leaving month. Class history isn't stored: a due uses the student's class when it is
+generated, and generated dues never change. *(M3, Claude)*
+
+**D-071: The school logo** is PNG/JPEG ≤ 1 MB, checked by magic bytes. It is stored privately in the
+invoices bucket and embedded in the PDF as a data URI. *(M3, Claude)*

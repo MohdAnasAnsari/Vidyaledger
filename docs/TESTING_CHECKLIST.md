@@ -19,7 +19,7 @@ from that spreadsheet, so the wording matches it exactly.
 | M0 Scaffold | PLT-01 | ✅ 2026-11-29. PLT-01 needs the owner's phone test (see DEPLOYMENT.md › "Install the PWA on an Android phone") |
 | M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | ✅ 2026-11-29 (AUTH-08/09 finish with the M3 endpoints) |
 | M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | ✅ 2026-11-29 (INT-01 still needs one real Google Form test by the owner) |
-| M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | — |
+| M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | ✅ 2026-11-29 (manual: INV-02 visual Hindi check, INV-03, INV-04 on real devices) |
 | M4 Notifications + notices | NOT-*, PLT-02 | — |
 | M5 Attendance | ATT-*, TAT-* | — |
 | M6 Payroll, reports, UPI | PAYT-*, INV-07 | — |
@@ -46,8 +46,8 @@ from that spreadsheet, so the wording matches it exactly.
 | AUTH-05 | M1 | Teacher/HM password login | Logs in; role-specific home screen | P0 | Auto | All | `test_auth.py` › *test_teacher_and_headmaster_log_in_with_password*; `auth.spec.ts` › *headmaster logs in, sees the role home, and logs out*, *seeded teacher sees no headmaster tools* | Pass |
 | AUTH-06 | M1 | Access token expiry + refresh | Session continues silently; reused refresh token revokes session | P1 | Auto | API | `test_auth.py` › *test_expired_access_token_is_rejected*, *test_refresh_rotates_the_token_and_session_continues*, *test_reused_refresh_token_revokes_the_whole_family* | Pass |
 | AUTH-07 | M1 | HM deactivates a teacher | Teacher's next request returns 401; cannot log in | P0 | Auto | API | `test_auth.py` › *test_deactivated_teacher_is_locked_out_immediately* | Pass |
-| AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | IDOR harness in place (M1): `test_tenancy.py`, `test_teachers.py` › *test_other_school_teacher_is_invisible*. The dues-specific test lands with the dues API (M3). | In progress |
-| AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | RBAC matrix in place (M1): `test_rbac.py` fails if any endpoint is missing a rule. The record-payment rule lands with the payments API (M3). | In progress |
+| AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | `backend/tests/test_fees.py` › *test_student_cannot_read_another_students_dues* (dues + payments), `backend/tests/test_invoices.py` › *test_signed_link_is_short_lived_and_scoped* | Pass |
+| AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | `backend/tests/test_payments.py` › *test_teacher_cannot_record_or_void_payments*; `test_rbac.py` rows for payments | Pass |
 | AUTH-10 | M1 | User of school X requests a school Y record | 404 | P0 | Auto | API | `test_tenancy.py` (all 5 tests), `test_teachers.py` › *test_other_school_teacher_is_invisible*, `test_school_config.py` › *test_sessions_are_per_school*, `test_audit_and_errors.py` › *test_audit_viewer_is_scoped_to_the_school* | Pass |
 | AUTH-11 | M2 | Teacher/HM resets a student PIN | New one-time PIN works; old PIN fails; audit row created | P1 | Auto | All | `test_students.py` › *test_reset_pin* | Pass |
 
@@ -69,40 +69,40 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| FEE-01 | M3 | HM adds subject fees for class 6 (Math 300, Eng 200, Sci 400) | Saved; visible on Fee Setup page | P0 | Manual | All | — | Not started |
-| FEE-02 | M3 | Student with Math only / Math+Eng / Math+Eng+Sci | Monthly due = 300 / 500 / 900 | P0 | Auto | API | — | Not started |
-| FEE-03 | M3 | Class-wide item + subject items together | Due = class item + taken subjects only | P0 | Auto | API | — | Not started |
-| FEE-04 | M3 | HM changes a fee from next month | Old months unchanged; new amount from effective month | P0 | Auto | API | — | Not started |
-| FEE-05 | M3 | Student adds/drops a subject mid-month | Current month unchanged; change applies next month | P0 | Auto | API | — | Not started |
-| FEE-06 | M3 | Student joins on 20th of month | Full amount shown by default; HM can override with reason | P0 | Auto+Manual | All | — | Not started |
-| FEE-07 | M3 | Student leaves (status LEFT, leave date) | Dues up to leaving month only; HM can edit last month | P0 | Auto | API | — | Not started |
-| FEE-08 | M3 | HM overrides a month's amount | Final amount updated, reason + HM name stored, audit row | P0 | Auto | API | — | Not started |
-| FEE-09 | M3 | Dues job run twice for same month | No duplicate dues | P0 | Auto | API | — | Not started |
-| FEE-10 | M3 | Backdated join date (past months) | No silent dues; HM must click 'Generate from join month' | P1 | Auto | API | — | Not started |
+| FEE-01 | M3 | HM adds subject fees for class 6 (Math 300, Eng 200, Sci 400) | Saved; visible on Fee Setup page | P0 | Manual | All | `backend/tests/test_fees.py` › *test_hm_sets_up_subject_fees*; `e2e/fees.spec.ts` › *fee setup shows the class fees* | Pass |
+| FEE-02 | M3 | Student with Math only / Math+Eng / Math+Eng+Sci | Monthly due = 300 / 500 / 900 | P0 | Auto | API | `backend/tests/test_fees.py` › *test_monthly_fee_depends_on_subjects* | Pass |
+| FEE-03 | M3 | Class-wide item + subject items together | Due = class item + taken subjects only | P0 | Auto | API | `backend/tests/test_fees.py` › *test_class_wide_item_plus_taken_subjects* | Pass |
+| FEE-04 | M3 | HM changes a fee from next month | Old months unchanged; new amount from effective month | P0 | Auto | API | `backend/tests/test_fees.py` › *test_fee_change_applies_from_its_month_only* | Pass |
+| FEE-05 | M3 | Student adds/drops a subject mid-month | Current month unchanged; change applies next month | P0 | Auto | API | `backend/tests/test_fees.py` › *test_subject_added_mid_month_starts_next_month* | Pass |
+| FEE-06 | M3 | Student joins on 20th of month | Full amount shown by default; HM can override with reason | P0 | Auto+Manual | All | `backend/tests/test_fees.py` › *test_joining_on_the_20th_gets_the_full_month_and_hm_can_override* | Pass |
+| FEE-07 | M3 | Student leaves (status LEFT, leave date) | Dues up to leaving month only; HM can edit last month | P0 | Auto | API | `backend/tests/test_fees.py` › *test_leaving_stops_dues_after_the_leaving_month* | Pass |
+| FEE-08 | M3 | HM overrides a month's amount | Final amount updated, reason + HM name stored, audit row | P0 | Auto | API | `backend/tests/test_fees.py` › *test_joining_on_the_20th_gets_the_full_month_and_hm_can_override* (reason, HM, audit row) | Pass |
+| FEE-09 | M3 | Dues job run twice for same month | No duplicate dues | P0 | Auto | API | `backend/tests/test_fees.py` › *test_generation_is_idempotent* | Pass |
+| FEE-10 | M3 | Backdated join date (past months) | No silent dues; HM must click 'Generate from join month' | P1 | Auto | API | `backend/tests/test_fees.py` › *test_backdated_join_needs_explicit_backfill* | Pass |
 
 ### Payment
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| PAY-01 | M3 | HM records cash payment for oldest pending month | Month marked PAID; balance updated | P0 | Auto+Manual | All | — | Not started |
-| PAY-02 | M3 | Partial payment | Month PARTIAL with correct remaining | P0 | Auto | API | — | Not started |
-| PAY-03 | M3 | Payment covers 3 months (FIFO) | Oldest months cleared first | P0 | Auto | API | — | Not started |
-| PAY-04 | M3 | Overpayment | Extra goes to credit; auto-applied to next month's due | P0 | Auto | API | — | Not started |
-| PAY-05 | M3 | Double tap / retry on Save | Only one payment (idempotency key) | P0 | Auto+Manual | All | — | Not started |
-| PAY-06 | M3 | Payment date in future / zero / negative | Rejected with clear message | P1 | Auto | API | — | Not started |
-| PAY-07 | M3 | HM voids a payment with reason | Allocations reversed, dues reopened, invoice VOID, number not reused | P0 | Auto | API | — | Not started |
-| PAY-08 | M3 | 20 payments submitted in parallel | All succeed; invoice numbers sequential, no gaps/duplicates | P0 | Auto | API | — | Not started |
+| PAY-01 | M3 | HM records cash payment for oldest pending month | Month marked PAID; balance updated | P0 | Auto+Manual | All | `backend/tests/test_payments.py` › *test_cash_payment_for_the_oldest_month*; `e2e/fees.spec.ts` › *HM records a cash payment…* | Pass |
+| PAY-02 | M3 | Partial payment | Month PARTIAL with correct remaining | P0 | Auto | API | `backend/tests/test_payments.py` › *test_partial_payment* | Pass |
+| PAY-03 | M3 | Payment covers 3 months (FIFO) | Oldest months cleared first | P0 | Auto | API | `backend/tests/test_payments.py` › *test_one_payment_covers_three_months_fifo* | Pass |
+| PAY-04 | M3 | Overpayment | Extra goes to credit; auto-applied to next month's due | P0 | Auto | API | `backend/tests/test_payments.py` › *test_overpayment_becomes_credit_and_is_used_next_month* | Pass |
+| PAY-05 | M3 | Double tap / retry on Save | Only one payment (idempotency key) | P0 | Auto+Manual | All | `backend/tests/test_payments.py` › *test_double_tap_creates_one_payment*; UI keeps one key per dialog | Pass |
+| PAY-06 | M3 | Payment date in future / zero / negative | Rejected with clear message | P1 | Auto | API | `backend/tests/test_payments.py` › *test_bad_amounts_and_dates_are_rejected* | Pass |
+| PAY-07 | M3 | HM voids a payment with reason | Allocations reversed, dues reopened, invoice VOID, number not reused | P0 | Auto | API | `backend/tests/test_payments.py` › *test_void_reverses_allocations_and_never_reuses_the_number* | Pass |
+| PAY-08 | M3 | 20 payments submitted in parallel | All succeed; invoice numbers sequential, no gaps/duplicates | P0 | Auto | API | `backend/tests/test_payments.py` › *test_parallel_payments_get_sequential_invoice_numbers* | Pass |
 
 ### Invoice
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| INV-01 | M3 | Invoice PDF after payment | Data matches DB: name, father, class, roll, period, lines, amount | P0 | Auto+Manual | All | — | Not started |
-| INV-02 | M3 | Student with Hindi name | Devanagari renders correctly in PDF | P0 | Manual | All | — | Not started |
-| INV-03 | M3 | Join/leave month invoice | Join or leave date and period covered printed | P1 | Manual | All | — | Not started |
-| INV-04 | M3 | Student opens View and Download | Both work on Android, iPhone and laptop | P0 | Manual | All | — | Not started |
-| INV-05 | M3 | Signed link used after 5 min | Access denied | P1 | Auto | API | — | Not started |
-| INV-06 | M3 | PDF render fails (simulate storage down) | Payment still saved; 'PDF pending'; regenerate works | P1 | Auto | API | — | Not started |
+| INV-01 | M3 | Invoice PDF after payment | Data matches DB: name, father, class, roll, period, lines, amount | P0 | Auto+Manual | All | `backend/tests/test_invoices.py` › *test_invoice_pdf_matches_the_payment* (pypdf text check); manual look on paper | Pass |
+| INV-02 | M3 | Student with Hindi name | Devanagari renders correctly in PDF | P0 | Manual | All | Automated part: `backend/tests/test_invoices.py` › *test_hindi_name_renders_with_the_devanagari_font* (font embedded, text extracts). Manual: look at the PDF | In progress |
+| INV-03 | M3 | Join/leave month invoice | Join or leave date and period covered printed | P1 | Manual | All | Manual (period, join/leave lines print when inside the period; logic in `invoices/service.py::build_context`) | Not started |
+| INV-04 | M3 | Student opens View and Download | Both work on Android, iPhone and laptop | P0 | Manual | All | Manual on Android, iPhone, laptop. Automated part: `e2e/fees.spec.ts` (View opens a 5-minute signed PDF URL on Chromium + WebKit) | In progress |
+| INV-05 | M3 | Signed link used after 5 min | Access denied | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_signed_link_is_short_lived_and_scoped* (1-second URL refused after expiry; API links are 300 s) | Pass |
+| INV-06 | M3 | PDF render fails (simulate storage down) | Payment still saved; 'PDF pending'; regenerate works | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_pdf_failure_keeps_the_payment_and_regenerate_fixes_it*, *test_keepalive_retries_pending_pdfs* | Pass |
 | INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | — | Not started |
 
 ### Student attendance
@@ -180,5 +180,5 @@ from that spreadsheet, so the wording matches it exactly.
 |---|---|---|---|---|---|---|---|---|
 | OPS-01 | M7 | Weekly backup job | Dump created | P0 | Auto | CI | — | Not started |
 | OPS-02 | M7 | Restore backup on scratch DB | Data intact, app runs | P0 | Manual | Ops | — | Not started |
-| OPS-03 | M3 | Monthly dues cron (GitHub Actions) | Runs on 1st; idempotent | P0 | Auto | CI | — | Not started |
+| OPS-03 | M3 | Monthly dues cron (GitHub Actions) | Runs on 1st; idempotent | P0 | Auto | CI | `.github/workflows/cron-jobs.yml` (daily 00:30 IST, idempotent) + `backend/tests/test_fees.py` › *test_generation_is_idempotent*. Live run checked after deployment (M7) | In progress |
 | OPS-04 | M7 | Deploy: Vercel + Render + Supabase | Live URL works on phone and laptop | P0 | Manual | All | — | Not started |

@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M2. Each milestone adds its endpoints here. The planned surface
+> Status: M3. Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -14,11 +14,11 @@
 | Auth | `Authorization: Bearer <access JWT>` (15 min) + httpOnly `vl_refresh` cookie (30 days, rotating) | M1 |
 | Tenancy | `school_id` always comes from the authenticated user, never from the request | M1 |
 | Cross-tenant / unlinked access | 404, not 403, so existence isn't leaked | M1 |
-| Money | Integer paise in JSON (`amount_paise`) | M3 (planned) |
+| Money | Integer paise in JSON (`…_paise`); the UI shows ₹ with Indian grouping | M3 |
 | Pagination | `?page=1&limit=50` (limit ≤ 100) → `{items, page, limit, total}` | M1 |
 | Request id | Every response has `X-Request-ID` (echoes a valid incoming one) | M1 |
 | Rate limit | `/auth/*`: 30 requests/min per IP and path → 429 `RATE_LIMITED` | M1 |
-| Idempotency | `Idempotency-Key` header on payment creation | M3 (planned) |
+| Idempotency | `Idempotency-Key` header on payment creation (required) | M3 |
 
 ## Endpoints
 
@@ -118,3 +118,33 @@ write endpoints exist, and a DB trigger blocks UPDATE/DELETE.
 | `GET /settings/intake` · `POST /settings/intake/rotate` | HM | Webhook path + secret for the Apps Script. Rotating takes effect immediately |
 
 All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `google_form_intake` is off.
+
+## Fees (M3)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /fee-items?class_id=&include_closed=` | HM | Active items (ended ones with `include_closed=true`) |
+| `POST /fee-items` | HM | `{class_id, scope: CLASS\|SUBJECT, subject_id?, name?, monthly_amount_paise, effective_from_month (1st of month), replaces_id?}`. `replaces_id` changes an amount: the old item closes the month before. 409 `FEE_ITEM_OVERLAP` |
+| `POST /fee-items/{id}/close` | HM | `{effective_to_month}`: stop charging after that month |
+| `GET /students/{id}/dues` | staff; student login (linked) | `{dues[] (newest first, with lines), total_pending_paise, credit_paise, missing_months[]}`. Generates the current month if missing |
+| `PATCH /dues/{id}/override` | HM | `{final_amount_paise, reason}`. Audited. 422 `OVERRIDE_BELOW_PAID` |
+| `POST /students/{id}/dues/generate-from-join` | HM | Explicit backfill of months since joining (FEE-10) |
+
+## Payments & invoices (M3)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /students/{id}/payments` | HM | Header `Idempotency-Key` (required). `{amount_paise > 0, paid_on (≤ today IST), mode: CASH\|UPI\|OTHER, reference?, note?, months?: ["YYYY-MM"], confirm_large_amount?}`. 201, or 200 for a replayed key. 422 `PAID_ON_FUTURE` / `MONTH_NOT_PAYABLE` / `CONFIRMATION_REQUIRED` (amount > 10× pending; `details.pending_paise`) / `IDEMPOTENCY_KEY_REQUIRED`. The response includes allocations and `invoice {id, invoice_no, pdf_ready}` |
+| `GET /students/{id}/payments` | staff; student login (linked) | Newest first, with allocations and invoice |
+| `POST /payments/{id}/void` | HM | `{reason}`. Reopens the dues, voids the invoice (the PDF is re-rendered with a VOID watermark), and the number is not reused. 409 `ALREADY_VOID` |
+| `GET /invoices/{id}` | staff; student login (linked) | Metadata and `pdf_ready` |
+| `GET /invoices/{id}/link?download=` | staff; student login (linked) | `{url, expires_in: 300, file_name}`, a presigned URL for inline view or attachment. 409 `PDF_PENDING` |
+| `POST /invoices/{id}/regenerate` | HM | Re-render now |
+| `POST /settings/logo` | HM | multipart `file`: PNG/JPEG ≤ 1 MB |
+
+## Internal jobs (M3, `X-Job-Token`)
+
+| Method & path | Notes |
+|---|---|
+| `POST /internal/jobs/generate-dues?month=YYYY-MM` | Default: current IST month. Idempotent, all active schools. 422 for a future month |
+| `POST /internal/jobs/keepalive` | DB ping (keeps Supabase awake) + retries invoices whose PDF is pending |
