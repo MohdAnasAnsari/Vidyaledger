@@ -1,0 +1,39 @@
+# Render Blueprint for the API (brief §12). Frontend is on Vercel (frontend/vercel.json).
+# Secrets use `sync: false`: Render asks for them when the Blueprint is first applied.
+# Full walkthrough: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: vidyaledger-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_BUCKET_INVOICES
+        value: invoices
+      - key: S3_BUCKET_NOTICES
+        value: notices
