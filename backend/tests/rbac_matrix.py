@@ -33,6 +33,7 @@ PUBLIC: set[tuple[str, str]] = {
     ("POST", "/api/v1/intake/google-form/{school_code}"),  # HMAC-signed webhook
     ("POST", "/api/v1/internal/jobs/generate-dues"),  # X-Job-Token
     ("POST", "/api/v1/internal/jobs/keepalive"),  # X-Job-Token
+    ("POST", "/api/v1/internal/jobs/drain-outbox"),  # X-Job-Token
 }
 
 ID = "00000000-0000-4000-8000-000000000000"
@@ -100,4 +101,19 @@ RULES: list[Rule] = [
     Rule("GET", "/api/v1/invoices/{invoice_id}", ALL),
     Rule("GET", "/api/v1/invoices/{invoice_id}/link", ALL),
     Rule("POST", "/api/v1/invoices/{invoice_id}/regenerate", HM),
+    # ---- notifications + push (M4)
+    Rule("GET", "/api/v1/notifications", ALL),
+    Rule("POST", "/api/v1/notifications/{notification_id}/read", ALL),
+    Rule("POST", "/api/v1/notifications/read-all", ALL),
+    Rule("GET", "/api/v1/push/config", ALL),
+    Rule("POST", "/api/v1/push/subscribe", ALL, {"endpoint": "https://push.example/x", "keys": {}}),
+    Rule("DELETE", "/api/v1/push/subscribe", ALL, {"endpoint": "https://push.example/x"}),
+    # ---- notices (M4)
+    Rule("POST", "/api/v1/notices", STAFF),
+    Rule("GET", "/api/v1/notices", ALL),
+    Rule("GET", "/api/v1/notices/{notice_id}", ALL),
+    Rule("PATCH", "/api/v1/notices/{notice_id}", STAFF, {}),
+    Rule("DELETE", "/api/v1/notices/{notice_id}", STAFF),
+    Rule("POST", "/api/v1/notices/{notice_id}/read", frozenset({S}), {}),
+    Rule("GET", "/api/v1/notices/{notice_id}/file-link", ALL),
 ]
