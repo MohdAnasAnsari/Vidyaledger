@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast';
 import {
@@ -291,6 +291,12 @@ export function StudentDetailPage() {
         </dl>
       </Card>
       <div className="flex flex-wrap gap-2">
+        <Link
+          to={`/students/${s.id}/fees`}
+          className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+        >
+          {t('nav.fees')}
+        </Link>
         {s.status !== 'LEFT' && (
           <Button variant="secondary" onClick={() => setOpen('edit')}>
             {t('common.edit')}

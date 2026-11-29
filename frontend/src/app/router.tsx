@@ -1,6 +1,9 @@
 import { createBrowserRouter } from 'react-router';
 import { AcademicsPage } from '../features/academics/AcademicsPage';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
+import { FeeSetupPage } from '../features/fees/FeeSetupPage';
+import { FeesHomePage } from '../features/fees/FeesHomePage';
+import { StudentFeesPage } from '../features/fees/StudentFeesPage';
 import { SelectStudentPage } from '../features/auth/SelectStudentPage';
 import { IntakeQueuePage } from '../features/intake/IntakeQueuePage';
 import { IntakeReviewPage } from '../features/intake/IntakeReviewPage';
@@ -38,13 +41,19 @@ export const router = createBrowserRouter([
               { path: '/students', element: <StudentsPage /> },
               { path: '/students/new', element: <AddStudentPage /> },
               { path: '/students/:id', element: <StudentDetailPage /> },
+              { path: '/students/:id/fees', element: <StudentFeesPage /> },
               { path: '/intake', element: <IntakeQueuePage /> },
               { path: '/intake/:id', element: <IntakeReviewPage /> },
             ],
           },
           {
+            element: <RequireRole roles={['STUDENT', 'HEADMASTER']} />,
+            children: [{ path: '/fees', element: <FeesHomePage /> }],
+          },
+          {
             element: <RequireRole roles={['HEADMASTER']} />,
             children: [
+              { path: '/fees/setup', element: <FeeSetupPage /> },
               { path: '/academics', element: <AcademicsPage /> },
               { path: '/teachers', element: <TeachersPage /> },
               { path: '/settings', element: <SettingsPage /> },

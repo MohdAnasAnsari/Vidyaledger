@@ -119,5 +119,24 @@
   },
   "intake": {
     "title": "प्रवेश कतार"
+  },
+  "fees": {
+    "totalPending": "कुल बकाया",
+    "credit": "अग्रिम (क्रेडिट)",
+    "paid": "जमा",
+    "status": {
+      "DUE": "बकाया",
+      "PARTIAL": "आंशिक",
+      "PAID": "जमा",
+      "WAIVED": "माफ़",
+      "VOID": "रद्द"
+    },
+    "view": "रसीद देखें",
+    "download": "डाउनलोड",
+    "recordPayment": "भुगतान दर्ज करें",
+    "tab": {
+      "months": "महीने",
+      "payments": "भुगतान और रसीदें"
+    }
   }
 }

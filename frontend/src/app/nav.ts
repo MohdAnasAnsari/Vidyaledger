@@ -30,7 +30,7 @@ export const BOTTOM_NAV: NavItem[] = [
 ];
 
 /** Paths whose screens exist; tabs for later milestones stay hidden until they land. */
-export const AVAILABLE_PATHS = new Set<string>(['/', '/more', '/students']);
+export const AVAILABLE_PATHS = new Set<string>(['/', '/more', '/students', '/fees']);
 
 export function navFor(me: Me): NavItem[] {
   return BOTTOM_NAV.filter(
