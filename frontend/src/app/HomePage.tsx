@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Card } from '../components/ui';
 import { Icon, type IconName } from '../components/icons';
 import { useAuth, useMe } from '../features/auth/useAuth';
+import { InstallAppCard } from '../features/notifications/InstallAppCard';
 
 interface QuickLink {
   to: string;
@@ -84,6 +85,7 @@ export function HomePage() {
         <p className="font-semibold">{me.school.name}</p>
       </Card>
       {me.role === 'STUDENT' && <ChildCard />}
+      <InstallAppCard />
       {me.role === 'TEACHER' && <QuickLinks links={STAFF_LINKS} />}
       {me.role === 'HEADMASTER' && <QuickLinks links={HM_LINKS} />}
     </section>

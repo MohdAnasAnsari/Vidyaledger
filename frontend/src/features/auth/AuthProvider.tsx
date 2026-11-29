@@ -8,6 +8,7 @@ import {
   setAccessToken,
 } from '../../lib/api';
 import { AuthContext, type AuthContextValue, type Status } from './authContext';
+import { disablePush } from '../../lib/push';
 import type { ChooseSchoolResponse, Me, TokenResponse } from './types';
 
 const STUDENT_KEY = 'vidyaledger.student';
@@ -110,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      await disablePush();
       await api.post('/auth/logout', undefined, { noRefresh: true });
     } finally {
       try {

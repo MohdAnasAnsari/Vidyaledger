@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { Icon } from '../components/icons';
 import { useMe } from '../features/auth/useAuth';
+import { useUnreadCount } from '../features/notifications/api';
 import { navFor } from './nav';
 
 function useOnline(): boolean {
@@ -25,6 +26,7 @@ export function AppShell() {
   const me = useMe();
   const online = useOnline();
   const tabs = navFor(me);
+  const unread = useUnreadCount();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -35,6 +37,18 @@ export function AppShell() {
             <p className="truncate font-semibold leading-tight">{me.school.name}</p>
             <p className="truncate text-xs text-indigo-100">{me.full_name}</p>
           </div>
+          <NavLink
+            to="/notifications"
+            aria-label={t('notifications.bell', { count: unread.data ?? 0 })}
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-white/10"
+          >
+            <Icon name="bell" />
+            {(unread.data ?? 0) > 0 && (
+              <span className="absolute top-1 right-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-bold text-white">
+                {(unread.data ?? 0) > 9 ? '9+' : unread.data}
+              </span>
+            )}
+          </NavLink>
         </div>
         {!online && (
           <p

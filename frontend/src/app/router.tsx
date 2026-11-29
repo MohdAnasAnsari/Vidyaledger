@@ -1,6 +1,10 @@
 import { createBrowserRouter } from 'react-router';
 import { AcademicsPage } from '../features/academics/AcademicsPage';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
+import { NewNoticePage } from '../features/notices/NewNoticePage';
+import { NoticeDetailPage } from '../features/notices/NoticeDetailPage';
+import { NoticesPage } from '../features/notices/NoticesPage';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { FeeSetupPage } from '../features/fees/FeeSetupPage';
 import { FeesHomePage } from '../features/fees/FeesHomePage';
 import { StudentFeesPage } from '../features/fees/StudentFeesPage';
@@ -35,6 +39,9 @@ export const router = createBrowserRouter([
         children: [
           { index: true, path: '/', element: <HomePage /> },
           { path: '/more', element: <MorePage /> },
+          { path: '/notifications', element: <NotificationsPage /> },
+          { path: '/notices', element: <NoticesPage /> },
+          { path: '/notices/:id', element: <NoticeDetailPage /> },
           {
             element: <RequireRole roles={['TEACHER', 'HEADMASTER']} />,
             children: [
@@ -43,6 +50,7 @@ export const router = createBrowserRouter([
               { path: '/students/:id', element: <StudentDetailPage /> },
               { path: '/students/:id/fees', element: <StudentFeesPage /> },
               { path: '/intake', element: <IntakeQueuePage /> },
+              { path: '/notices/new', element: <NewNoticePage /> },
               { path: '/intake/:id', element: <IntakeReviewPage /> },
             ],
           },

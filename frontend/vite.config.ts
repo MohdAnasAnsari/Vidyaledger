@@ -17,9 +17,16 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
+        // Custom service worker (src/sw.ts) so it can show Web Push notifications (D-015).
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
         registerType: 'autoUpdate',
         injectRegister: 'auto',
         includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
+        injectManifest: {
+          globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        },
         manifest: {
           id: '/',
           name: 'VidyaLedger',
@@ -42,13 +49,6 @@ export default defineConfig(({ mode }) => {
               purpose: 'maskable',
             },
           ],
-        },
-        workbox: {
-          // App shell only. API responses are never cached by the service worker (yet).
-          globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-          navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
-          cleanupOutdatedCaches: true,
         },
       }),
     ],

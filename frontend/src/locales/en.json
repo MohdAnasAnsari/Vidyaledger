@@ -364,5 +364,67 @@
     "stop": "Stop this fee",
     "stopConfirm": "Stop charging {{name}} after {{month}}?",
     "maxPerMonth": "A student taking every subject pays {{amount}} per month."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications, {{count}} unread",
+    "readAll": "Mark all read",
+    "empty": "No notifications yet",
+    "unread": "Unread"
+  },
+  "push": {
+    "title": "Get alerts on this phone",
+    "why": "Fee receipts, notices and attendance reports as phone notifications.",
+    "enable": "Enable notifications",
+    "enabled": "Notifications enabled",
+    "denied": "Notifications are blocked. Allow them for this app in your phone's settings.",
+    "iosInstallFirst": "On iPhone, first add this app to your Home Screen (Share → Add to Home Screen), open it from there, then enable notifications.",
+    "serverDisabled": "Phone notifications aren't set up for this school yet. You'll still see everything here.",
+    "failed": "Couldn't enable notifications. Please try again."
+  },
+  "install": {
+    "title": "Install the app",
+    "why": "Opens full-screen from your home screen, like a normal app.",
+    "button": "Install app",
+    "ios": "Tap Share, then 'Add to Home Screen' to install VidyaLedger."
+  },
+  "notices": {
+    "new": "New post",
+    "empty": "Nothing posted yet",
+    "unreadCount": "{{count}} new",
+    "file": "file",
+    "due": "Due {{date}}",
+    "readCount": "Read by {{read}} of {{total}}",
+    "type": {
+      "ASSIGNMENT": "Assignment",
+      "NOTICE": "Notice",
+      "STUDY_MATERIAL": "Study material"
+    },
+    "openFile": "Open file",
+    "sentTo": "Sent to: {{targets}}",
+    "delete": "Delete post",
+    "deleted": "Post deleted",
+    "deleteConfirm": "Delete this post? Students won't see it any more.",
+    "notifyAgain": "Notify students again",
+    "titleLabel": "Title",
+    "body": "Details",
+    "typeLabel": "Type",
+    "link": "Link (optional)",
+    "linkHint": "Must start with https://",
+    "dueDate": "Due date (optional)",
+    "fileLabel": "Attach a file (optional)",
+    "fileHint": "PDF, JPG, PNG or Word (.docx), up to {{mb}} MB",
+    "sendTo": "Send to",
+    "audience": {
+      "CLASS": "Whole class",
+      "STUDENTS": "Selected students",
+      "ALL_SCHOOL": "Whole school"
+    },
+    "noClasses": "You aren't assigned to any class yet. Ask the headmaster.",
+    "send": "Send",
+    "sent": "Sent to {{count}} students",
+    "titleRequired": "Add a title",
+    "httpsOnly": "Links must start with https://",
+    "tooBig": "Files can be at most {{mb}} MB"
   }
 }
