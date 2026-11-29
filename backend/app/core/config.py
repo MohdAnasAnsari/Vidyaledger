@@ -51,6 +51,16 @@ class Settings(BaseSettings):
     # ---- internal cron jobs (GitHub Actions -> X-Job-Token)
     job_token: str = DEV_JOB_TOKEN
 
+    # ---- S3-compatible storage (RustFS locally, Supabase Storage in production)
+    s3_endpoint_url: str | None = "http://localhost:9000"
+    # Address browsers use for presigned URLs; defaults to s3_endpoint_url.
+    s3_public_endpoint_url: str | None = None
+    s3_region: str = "us-east-1"
+    s3_access_key_id: str = "vidyaledger"
+    s3_secret_access_key: str = "vidyaledger-secret"  # noqa: S105 (local default)
+    s3_bucket_invoices: str = "invoices"
+    s3_bucket_notices: str = "notices"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

@@ -12,6 +12,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
+# WeasyPrint (invoice/attendance PDFs) needs Pango + HarfBuzz for text shaping
+# (Devanagari). Fonts are bundled in app/fonts, so no system font packages.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig \
+    && rm -rf /var/lib/apt/lists/*
 
 # ---------------------------------------------------------------- dev
 FROM base AS dev
