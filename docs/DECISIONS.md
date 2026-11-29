@@ -308,3 +308,47 @@ generated, and generated dues never change. *(M3, Claude)*
 
 **D-071: The school logo** is PNG/JPEG ≤ 1 MB, checked by magic bytes. It is stored privately in the
 invoices bucket and embedded in the PDF as a data URI. *(M3, Claude)*
+
+## M4: notifications, Web Push, notices
+
+**D-072: The in-app inbox is the source of truth; push is a copy.** Every event inserts one
+`notifications` row per family or staff login, plus one `notification_outbox` row. The outbox is
+drained by a `BackgroundTasks` job right after the request, and by the daily cron
+(`/internal/jobs/drain-outbox`) for stragglers. Big class sends therefore never slow the request.
+Delivery goes through a `Channel` interface, so SMS or WhatsApp could be added later without
+touching callers. *(M4, Claude)*
+
+**D-073: One notification per login per event.** Siblings on one family login get one alert. Notice
+read tracking is per student, and opening a notice marks it read for the selected child. *(M4,
+Claude)*
+
+**D-074: Push is on only when VAPID keys are configured** (`scripts/vapid_keys.py`). Without them
+everything works except the phone alert. Logging out unsubscribes the browser, so a shared phone
+stops getting the previous user's alerts. *(M4, Claude)*
+
+**D-075: Push failures.** A 404/410 from the push service deletes the subscription (NOT-07). Other
+failures are retried, up to 3 attempts per outbox row, then the row is marked `FAILED`. The inbox
+item always stays. *(M4, Claude)*
+
+**D-076: The service worker moved to `injectManifest`** (`src/sw.ts`, type-checked with its own
+`tsconfig.sw.json`, WebWorker lib). It precaches the shell, never touches `/api`, shows push
+notifications, and focuses or opens the deep link when one is tapped. *(M4, Claude)*
+
+**D-077: Who sees a notice.** Students see notices where one of their linked children is a
+recipient. Teachers see their own posts. The HM sees all. Anything else returns 404. Teachers may
+target only their assigned classes or students in them. Only the HM may post to the whole school.
+*(M4, Claude)*
+
+**D-078: Notice files** may be up to min(10 MB, the school's `max_upload_mb`) and must be PDF, JPG,
+PNG or DOCX, detected by magic bytes. A DOCX must be a zip containing `word/document.xml`, so an
+.exe renamed to .pdf or a random zip is refused. Files are stored privately and served through
+5-minute signed links. *(M4, Claude)*
+
+**D-079: Editing a notice** can change its title, body, link and due date. "Notify again" is
+optional. Deleting is a soft delete. *(M4, Claude)*
+
+**D-080: The unread badge polls** every 60 s and on app focus. There are no websockets on the free
+tier. *(M4, Claude)*
+
+**D-081: The E2E `expect` timeout is 10 s.** Four browser projects share one local API and PDF
+renderer, so the first response can be slow. *(M4, Claude)*

@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M3. Each milestone adds its endpoints here. The planned surface
+> Status: M4. Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -148,3 +148,26 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 |---|---|
 | `POST /internal/jobs/generate-dues?month=YYYY-MM` | Default: current IST month. Idempotent, all active schools. 422 for a future month |
 | `POST /internal/jobs/keepalive` | DB ping (keeps Supabase awake) + retries invoices whose PDF is pending |
+
+## Notifications & push (M4)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /notifications?unread_only=&page=&limit=` | any user | Own inbox, newest first, with `unread` count |
+| `POST /notifications/{id}/read` · `POST /notifications/read-all` | any user | Own items only (404 otherwise) |
+| `GET /push/config` | any user | `{enabled, public_key}` (VAPID application server key) |
+| `POST /push/subscribe` | any user | Body = `PushSubscription.toJSON()` (`endpoint` must be https). Upserts by endpoint |
+| `DELETE /push/subscribe` | any user | `{endpoint}`. Called on logout |
+| `POST /internal/jobs/drain-outbox` | `X-Job-Token` | Sends queued push copies |
+
+## Notices (M4, feature flag `notices`)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /notices` | staff | **multipart**: `type` (ASSIGNMENT\|NOTICE\|STUDY_MATERIAL), `title`, `body?`, `link_url?` (https), `audience` (CLASS\|STUDENTS\|ALL_SCHOOL), `class_ids[]`, `student_ids[]`, `due_date?`, `file?` (PDF/JPG/PNG/DOCX ≤ 10 MB, magic-byte checked). 403 `NOT_YOUR_CLASS` / `AUDIENCE_NOT_ALLOWED`, 422 `FILE_TOO_LARGE` / `FILE_TYPE_NOT_ALLOWED`. Recipients = ACTIVE students at send time. Notifies each family once |
+| `GET /notices?student_id=` | all | Students: feed for their child, with `read_at` and `unread`. Teachers: own posts. HM: all. Staff items carry `read_count` / `recipient_count` |
+| `GET /notices/{id}` | all (visibility rules, else 404) | Staff view includes `targets` and read counts |
+| `PATCH /notices/{id}` | author or HM | `{title?, body?, link_url?, due_date?, notify_again?}` |
+| `DELETE /notices/{id}` | author or HM | Soft delete |
+| `POST /notices/{id}/read` | student login | `{student_id?}` (default: every linked child who received it) |
+| `GET /notices/{id}/file-link?download=` | all (visibility rules) | 5-minute signed URL |

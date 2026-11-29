@@ -20,7 +20,7 @@ from that spreadsheet, so the wording matches it exactly.
 | M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | ✅ 2026-11-29 (AUTH-08/09 finish with the M3 endpoints) |
 | M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | ✅ 2026-11-29 (INT-01 still needs one real Google Form test by the owner) |
 | M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | ✅ 2026-11-29 (manual: INV-02 visual Hindi check, INV-03, INV-04 on real devices) |
-| M4 Notifications + notices | NOT-*, PLT-02 | — |
+| M4 Notifications + notices | NOT-*, PLT-02 | ✅ 2026-11-29 (manual: NOT-05/06 push on real phones with VAPID keys, PLT-02) |
 | M5 Attendance | ATT-*, TAT-* | — |
 | M6 Payroll, reports, UPI | PAYT-*, INV-07 | — |
 | M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | — |
@@ -130,13 +130,13 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| NOT-01 | M4 | Teacher posts PDF to own class | Only that class's students get inbox item + push | P0 | Auto+Manual | All | — | Not started |
-| NOT-02 | M4 | Teacher posts to one student | Only that student sees it | P0 | Auto | API | — | Not started |
-| NOT-03 | M4 | File > 10 MB or .exe renamed to .pdf | Rejected (size / magic-byte check) | P0 | Auto | API | — | Not started |
-| NOT-04 | M4 | Student opens notice | Marked read; teacher sees read count | P1 | Auto+Manual | All | — | Not started |
-| NOT-05 | M4 | Push on Android Chrome (installed PWA) | Notification arrives; tap opens the notice | P0 | Manual | Android | — | Not started |
-| NOT-06 | M4 | Push on iPhone (Home Screen PWA, iOS 16.4+) | Notification arrives after permission granted | P0 | Manual | iPhone | — | Not started |
-| NOT-07 | M4 | Expired push subscription | Removed after 404/410; inbox still has the item | P2 | Auto | API | — | Not started |
+| NOT-01 | M4 | Teacher posts PDF to own class | Only that class's students get inbox item + push | P0 | Auto+Manual | All | `backend/tests/test_notices.py` › *test_teacher_posts_pdf_to_own_class_only_that_class_hears*; `e2e/notices.spec.ts` (inbox item + file). Push part: manual (NOT-05/06) | Pass |
+| NOT-02 | M4 | Teacher posts to one student | Only that student sees it | P0 | Auto | API | `backend/tests/test_notices.py` › *test_teacher_posts_to_one_student* | Pass |
+| NOT-03 | M4 | File > 10 MB or .exe renamed to .pdf | Rejected (size / magic-byte check) | P0 | Auto | API | `backend/tests/test_notices.py` › *test_bad_files_are_rejected* | Pass |
+| NOT-04 | M4 | Student opens notice | Marked read; teacher sees read count | P1 | Auto+Manual | All | `backend/tests/test_notices.py` › *test_opening_marks_read_and_teacher_sees_the_count*; `e2e/notices.spec.ts` shows 'Read by 0 of N' | Pass |
+| NOT-05 | M4 | Push on Android Chrome (installed PWA) | Notification arrives; tap opens the notice | P0 | Manual | Android | Manual: Android Chrome, installed PWA, with VAPID keys set (DEPLOYMENT.md §5) | Not started |
+| NOT-06 | M4 | Push on iPhone (Home Screen PWA, iOS 16.4+) | Notification arrives after permission granted | P0 | Manual | iPhone | Manual: iPhone home-screen PWA (iOS 16.4+), with VAPID keys set | Not started |
+| NOT-07 | M4 | Expired push subscription | Removed after 404/410; inbox still has the item | P2 | Auto | API | `backend/tests/test_notifications.py` › *test_expired_subscription_is_removed_and_inbox_keeps_the_item*, *test_transient_failures_retry_three_times_then_give_up* | Pass |
 
 ### Teacher payments
 
@@ -161,7 +161,7 @@ from that spreadsheet, so the wording matches it exactly.
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
 | PLT-01 | M0 | Install PWA on Android Chrome | Installs; opens full-screen with icon | P0 | Manual | Android | Manual on phone. Automated pre-check: `frontend/e2e/smoke.spec.ts` › *Chromium reports the app as installable (PLT-01 pre-check)* | Ready for owner test |
-| PLT-02 | M4 | Add to Home Screen on iPhone Safari | Installs; app opens standalone | P0 | Manual | iPhone | — | Not started |
+| PLT-02 | M4 | Add to Home Screen on iPhone Safari | Installs; app opens standalone | P0 | Manual | iPhone | Manual on iPhone Safari. The in-app guide ('Share → Add to Home Screen') shows when not installed | Not started |
 | PLT-03 | M7 | Layouts at 360px, 390px, laptop | No overflow / horizontal scroll | P0 | Auto+Manual | All | Partial (M0): `frontend/e2e/smoke.spec.ts` › *layout has no horizontal scroll at this viewport* (360×800, 390×844 on Chromium + WebKit). Full role screens in M7. | Not started |
 | PLT-04 | M7 | Playwright E2E on Chromium + WebKit | All role flows pass on both engines | P0 | Auto | CI | Pipeline in place (M0): CI job `e2e` runs Playwright on Chromium + WebKit. Role flows arrive with their milestones. | Not started |
 | PLT-05 | M7 | Offline / server waking up (cold start) | Friendly banner/loader; no crash; retry works | P1 | Manual | All | M0 has the 'waking up' + retry state (`ServerStatus`). Manual check in M7. | Not started |

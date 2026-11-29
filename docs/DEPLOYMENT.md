@@ -120,3 +120,16 @@ queue with the problem highlighted, and the reviewer fixes it.
 
 If the secret ever leaks, press **Rotate secret** in Settings and paste the new one into `Code.gs`.
 Old signatures stop working immediately.
+
+## 5. Web Push (phone notifications)
+
+1. Generate keys once: `docker compose run --rm api python scripts/vapid_keys.py`.
+2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (e.g. `mailto:you@example.com`) on
+   the API (Render). Locally, put them in `.env` next to `docker-compose.yml` and run `make up`.
+3. In the app: **Notifications → Enable notifications**. Android Chrome works from the browser or the
+   installed app. iPhone (iOS 16.4+) needs **Share → Add to Home Screen** first, and must then be
+   opened from the home-screen icon.
+4. Changing the keys later invalidates every existing subscription: users must enable notifications
+   again.
+
+Without keys, everything works except the phone alert. The bell inbox is always the source of truth.
