@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { apiGet } from '../../lib/api';
+import { api } from '../../lib/api';
 
 const readinessSchema = z.object({
   status: z.enum(['ok', 'degraded']),
@@ -10,5 +10,5 @@ const readinessSchema = z.object({
 export type Readiness = z.infer<typeof readinessSchema>;
 
 export async function fetchReadiness(signal?: AbortSignal): Promise<Readiness> {
-  return readinessSchema.parse(await apiGet('/health', signal));
+  return readinessSchema.parse(await api.get('/health', undefined, signal));
 }

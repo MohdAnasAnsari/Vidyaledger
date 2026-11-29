@@ -16,19 +16,30 @@ const toneClasses: Record<Tone, string> = {
   error: 'border-red-300 bg-red-50 text-red-900',
 };
 
-function StatusCard({ tone, children }: { tone: Tone; children: ReactNode }) {
+function StatusCard({
+  tone,
+  compact,
+  children,
+}: {
+  tone: Tone;
+  compact: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`flex min-h-11 flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${toneClasses[tone]}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border ${
+        compact ? 'px-3 py-2 text-sm' : 'min-h-11 px-4 py-3'
+      } ${toneClasses[tone]}`}
     >
       {children}
     </div>
   );
 }
 
-export function ServerStatus() {
+/** Pings readiness so a cold-starting server shows "waking up" instead of a blank screen. */
+export function ServerStatus({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const health = useQuery({
     queryKey: ['health'],
@@ -40,7 +51,7 @@ export function ServerStatus() {
 
   if (health.isSuccess) {
     return (
-      <StatusCard tone="ok">
+      <StatusCard tone="ok" compact={compact}>
         <span>{t('server.connected')}</span>
       </StatusCard>
     );
@@ -48,7 +59,7 @@ export function ServerStatus() {
 
   if (health.isError) {
     return (
-      <StatusCard tone="error">
+      <StatusCard tone="error" compact={compact}>
         <span>{t('server.unreachable')}</span>
         <button
           type="button"
@@ -62,7 +73,7 @@ export function ServerStatus() {
   }
 
   return (
-    <StatusCard tone="pending">
+    <StatusCard tone="pending" compact={compact}>
       <span>{health.failureCount > 0 ? t('server.waking') : t('server.connecting')}</span>
     </StatusCard>
   );

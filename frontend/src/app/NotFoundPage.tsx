@@ -5,7 +5,7 @@ export function NotFoundPage() {
   const { t } = useTranslation();
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 py-6">
       <h1 className="text-2xl font-bold">{t('notFound.title')}</h1>
       <Link
         to="/"

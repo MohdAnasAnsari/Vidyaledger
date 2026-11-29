@@ -6,10 +6,6 @@
   "language": {
     "switchTo": "हिंदी"
   },
-  "home": {
-    "welcome": "Welcome",
-    "intro": "This is the app shell. Features arrive milestone by milestone."
-  },
   "server": {
     "connecting": "Connecting to the server…",
     "waking": "Waking up the server… this can take up to a minute.",
@@ -20,5 +16,153 @@
   "notFound": {
     "title": "Page not found",
     "back": "Go to home"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "students": "Students",
+    "fees": "Fees",
+    "attendance": "Attendance",
+    "notices": "Notices",
+    "more": "More"
+  },
+  "common": {
+    "offline": "You're offline. Showing saved data; changes need a connection.",
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "done": "Done",
+    "save": "Save",
+    "saved": "Saved",
+    "required": "Required",
+    "unexpectedError": "Something went wrong. Please try again.",
+    "search": "Search",
+    "loadFailed": "Couldn't load this. Check your connection and retry.",
+    "edit": "Edit",
+    "add": "Add",
+    "confirm": "Confirm",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All",
+    "back": "Back"
+  },
+  "roles": {
+    "STUDENT": "Student / Parent",
+    "TEACHER": "Teacher",
+    "HEADMASTER": "Headmaster",
+    "SYSTEM": "System",
+    "PLATFORM_ADMIN": "Platform admin"
+  },
+  "login": {
+    "whoAreYou": "Who is logging in?",
+    "student": "Student / Parent",
+    "staff": "Teacher / Headmaster",
+    "phone": "Mobile number",
+    "pin": "6-digit PIN",
+    "password": "Password",
+    "submit": "Log in",
+    "chooseSchool": "This number is registered at more than one school. Choose one:",
+    "phoneInvalid": "Enter a valid 10-digit mobile number",
+    "pinInvalid": "PIN must be 6 digits",
+    "passwordRequired": "Enter your password",
+    "studentHelp": "Forgot your PIN? Ask your class teacher to reset it.",
+    "staffHelp": "Forgot your password? Ask the headmaster to reset it."
+  },
+  "changeSecret": {
+    "titlePin": "Set a new PIN",
+    "titlePassword": "Set a new password",
+    "firstLogin": "For your safety, replace the one-time PIN/password you were given.",
+    "intro": "Choose something only you know.",
+    "currentPin": "Current PIN",
+    "currentPassword": "Current password",
+    "newPin": "New 6-digit PIN",
+    "newPassword": "New password (at least 8 characters)",
+    "confirm": "Type it again",
+    "mismatch": "The two entries don't match",
+    "passwordTooShort": "At least 8 characters",
+    "pinChanged": "PIN changed",
+    "passwordChanged": "Password changed"
+  },
+  "home": {
+    "greeting": "Namaste, {{name}}"
+  },
+  "more": {
+    "teachers": "Teachers",
+    "settings": "Settings",
+    "auditLog": "Audit log",
+    "changePassword": "Change password",
+    "changePin": "Change PIN",
+    "logout": "Log out"
+  },
+  "teachers": {
+    "name": "Full name",
+    "add": "Add teacher",
+    "edit": "Edit teacher",
+    "searchPlaceholder": "Search by name or mobile",
+    "empty": "No teachers yet",
+    "lastLogin": "Last login",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "mustChange": "Must set password",
+    "resetPassword": "Reset password",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "deactivated": "Teacher deactivated",
+    "activated": "Teacher activated",
+    "resetConfirm": "Give {{name}} a new one-time password? The old one stops working immediately.",
+    "deactivateConfirm": "Deactivate {{name}}? They are logged out at once and can't log in until reactivated.",
+    "activateConfirm": "Let {{name}} log in again?",
+    "tempPasswordTitle": "One-time password for {{name}}",
+    "tempPasswordNote": "Shown only once. Give it to the teacher; they must change it when they first log in."
+  },
+  "settings": {
+    "school": "School details",
+    "name": "School name",
+    "address": "Address",
+    "phone": "Phone",
+    "receiptPrefix": "Invoice prefix",
+    "receiptPrefixHint": "2–10 capital letters/digits, e.g. SVS → SVS/2026-27/000123",
+    "upiVpa": "UPI ID (VPA)",
+    "upiVpaHint": "Used for the optional 'Pay via UPI' button",
+    "rules": "Rules",
+    "sessionStartMonth": "Academic session starts in",
+    "weeklyOff": "Weekly off days",
+    "studentEditDays": "Teachers may edit student attendance up to (days back)",
+    "studentEditDaysHint": "0 = today only. The headmaster can always edit any date.",
+    "teacherEditDays": "Teachers may edit the note on their own attendance up to (days back)",
+    "teacherEditDaysHint": "0 = today only.",
+    "maxUpload": "Maximum upload size (MB, up to 10)",
+    "features": "Features",
+    "sessions": "Academic sessions",
+    "current": "Current",
+    "makeCurrent": "Make current",
+    "addSession": "Add academic session",
+    "sessionName": "Name",
+    "startDate": "Start date",
+    "endDate": "End date"
+  },
+  "weekdays": {
+    "MON": "Mon",
+    "TUE": "Tue",
+    "WED": "Wed",
+    "THU": "Thu",
+    "FRI": "Fri",
+    "SAT": "Sat",
+    "SUN": "Sun"
+  },
+  "flags": {
+    "attendance_students": "Student attendance",
+    "attendance_teachers": "Teacher attendance",
+    "notices": "Notices & assignments",
+    "payroll": "Teacher payments",
+    "upi_pay_link": "'Pay via UPI' button",
+    "google_form_intake": "Google Form admissions"
+  },
+  "audit": {
+    "entity": "What changed",
+    "allEntities": "Everything",
+    "empty": "Nothing recorded yet"
   }
 }
