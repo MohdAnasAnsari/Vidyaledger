@@ -1,0 +1,12 @@
+# Secrets scan config (tracker SEC-02). Default gitleaks rules + a narrow allowlist of
+# known non-secrets. Never allowlist a real credential: rotate it instead.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Character set for generated temporary passwords (not a secret)"
+regexes = ['''abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789''']
+
+[[allowlists]]
+description = "render.yaml lists env var NAMES only; values live in the Render dashboard"
+paths = ['''(^|/)render\.yaml$''']

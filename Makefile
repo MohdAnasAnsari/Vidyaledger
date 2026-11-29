@@ -4,9 +4,9 @@
 # Recipes are plain commands so they work from cmd, PowerShell and Git Bash alike.
 
 COMPOSE ?= docker compose
-API = $(COMPOSE) run --rm api
-API_NODEPS = $(COMPOSE) run --rm --no-deps api
-WEB_NODEPS = $(COMPOSE) run --rm --no-deps web
+API = $(COMPOSE) run --rm --build api
+API_NODEPS = $(COMPOSE) run --rm --no-deps --build api
+WEB_NODEPS = $(COMPOSE) run --rm --no-deps --build web
 
 .DEFAULT_GOAL := help
 .PHONY: help dev up down clean logs ps test lint lint-backend lint-frontend fmt \
