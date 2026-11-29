@@ -30,6 +30,7 @@ PUBLIC: set[tuple[str, str]] = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/logout"),
+    ("POST", "/api/v1/intake/google-form/{school_code}"),  # HMAC-signed webhook
 }
 
 ID = "00000000-0000-4000-8000-000000000000"
@@ -54,4 +55,33 @@ RULES: list[Rule] = [
     Rule("POST", "/api/v1/teachers/{teacher_id}/reset-password", HM),
     # ---- audit
     Rule("GET", "/api/v1/audit-logs", HM),
+    # ---- academics (M2)
+    Rule("GET", "/api/v1/classes", STAFF),
+    Rule("POST", "/api/v1/classes", HM, {}),
+    Rule("PATCH", "/api/v1/classes/{class_id}", HM, {}),
+    Rule("PUT", "/api/v1/classes/{class_id}/subjects", HM, {"subject_ids": []}),
+    Rule("GET", "/api/v1/subjects", STAFF),
+    Rule("POST", "/api/v1/subjects", HM, {}),
+    Rule("PATCH", "/api/v1/subjects/{subject_id}", HM, {}),
+    Rule("GET", "/api/v1/teacher-assignments", STAFF),
+    Rule("POST", "/api/v1/teacher-assignments", HM, {}),
+    Rule("PATCH", "/api/v1/teacher-assignments/{assignment_id}", HM, {"is_class_teacher": True}),
+    Rule("DELETE", "/api/v1/teacher-assignments/{assignment_id}", HM),
+    # ---- students (M2)
+    Rule("GET", "/api/v1/students", STAFF),
+    Rule("POST", "/api/v1/students", STAFF, {}),
+    Rule("GET", "/api/v1/students/{student_id}", ALL),  # students: linked children only (404)
+    Rule("PATCH", "/api/v1/students/{student_id}", STAFF, {}),
+    Rule("POST", "/api/v1/students/{student_id}/activate", STAFF),
+    Rule("POST", "/api/v1/students/{student_id}/subjects", HM, {"subject_ids": []}),
+    Rule("POST", "/api/v1/students/{student_id}/leave", HM, {"leave_date": "2026-01-01"}),
+    Rule("POST", "/api/v1/students/{student_id}/reset-pin", STAFF),
+    Rule("POST", "/api/v1/auth/select-student", frozenset({S}), {"student_id": ID}),
+    # ---- intake review (M2)
+    Rule("GET", "/api/v1/intake", STAFF),
+    Rule("GET", "/api/v1/intake/{submission_id}", STAFF),
+    Rule("POST", "/api/v1/intake/{submission_id}/approve", STAFF, {}),
+    Rule("POST", "/api/v1/intake/{submission_id}/reject", STAFF, {"reason": "dup"}),
+    Rule("GET", "/api/v1/settings/intake", HM),
+    Rule("POST", "/api/v1/settings/intake/rotate", HM),
 ]

@@ -201,8 +201,10 @@ def test_auth_endpoints_are_rate_limited_per_ip(db: Session) -> None:
 
 def test_expired_access_token_is_rejected(client: TestClient, db: Session, freeze_time) -> None:  # type: ignore[no-untyped-def]
     teacher = make_user(db, make_school(db), Role.TEACHER)
-    freeze_time(clock.utcnow() - timedelta(minutes=20))
+    now = clock.utcnow()
+    freeze_time(now - timedelta(minutes=20))
     headers = auth_headers(teacher)  # issued 20 min ago, 15 min lifetime
+    freeze_time(now)
 
     response = client.get("/api/v1/me", headers=headers)
 

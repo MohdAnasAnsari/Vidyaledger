@@ -1,14 +1,24 @@
 """Test data builders. All take an unscoped (system) session from the `db` fixture."""
 
 import itertools
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy.orm import Session
 
+from app.core import clock
+from app.core.audit import Actor
 from app.core.security import create_access_token, hash_secret
+from app.core.tenancy import TENANT_KEY, set_tenant
+from app.modules.academics.models import ClassSubject, SchoolClass, Subject, TeacherClassAssignment
 from app.modules.schools.models import School
 from app.modules.schools.schemas import SchoolSettingsData
-from app.modules.schools.service import create_school_records
+from app.modules.schools.service import create_school_records, current_session
+from app.modules.students.models import StudentSource
+from app.modules.students.schemas import StudentFields
+from app.modules.students.service import CreatedStudent, create_student
 from app.modules.users.models import Role, User
 
 DEFAULT_PASSWORD = "Passw0rd!x"
@@ -88,3 +98,89 @@ def make_school_set(db: Session, code: str = "SVS") -> SchoolSet:
         teacher=make_user(db, school, Role.TEACHER, full_name=f"Teacher {code}"),
         student=make_user(db, school, Role.STUDENT, full_name=f"Parent {code}"),
     )
+
+
+# ------------------------------------------------------------------ academics / students
+
+
+@contextmanager
+def scoped(db: Session, school: School) -> Iterator[Session]:
+    """Temporarily scope the (normally unscoped) test session to one school."""
+    previous = db.info.get(TENANT_KEY)
+    set_tenant(db, school.id)
+    try:
+        yield db
+    finally:
+        db.info[TENANT_KEY] = previous
+
+
+def make_subject(db: Session, school: School, code: str, name: str | None = None) -> Subject:
+    subject = Subject(school_id=school.id, code=code, name=name or code.title())
+    db.add(subject)
+    db.commit()
+    return subject
+
+
+def make_class(
+    db: Session,
+    school: School,
+    name: str = "6",
+    section: str | None = "A",
+    subjects: list[Subject] | None = None,
+) -> SchoolClass:
+    with scoped(db, school):
+        session_id = current_session(db).id
+    cls = SchoolClass(school_id=school.id, session_id=session_id, name=name, section=section)
+    db.add(cls)
+    db.flush()
+    for subject in subjects or []:
+        db.add(ClassSubject(school_id=school.id, class_id=cls.id, subject_id=subject.id))
+    db.commit()
+    return cls
+
+
+def assign_teacher(
+    db: Session, teacher: User, cls: SchoolClass, *, class_teacher: bool = False
+) -> TeacherClassAssignment:
+    row = TeacherClassAssignment(
+        school_id=cls.school_id,
+        teacher_user_id=teacher.id,
+        class_id=cls.id,
+        is_class_teacher=class_teacher,
+    )
+    db.add(row)
+    db.commit()
+    return row
+
+
+def make_student(
+    db: Session,
+    school: School,
+    cls: SchoolClass,
+    *,
+    full_name: str = "Aarav Sharma",
+    father_name: str = "Rakesh Sharma",
+    father_phone: str | None = None,
+    subjects: list[Subject] | None = None,
+    join_date: date | None = None,
+    actor: User | None = None,
+) -> CreatedStudent:
+    """Create an ACTIVE student through the real service (login + PIN + subjects)."""
+    data = StudentFields(
+        full_name=full_name,
+        father_name=father_name,
+        father_phone=father_phone or next_phone(),
+        class_id=cls.id,
+        subject_ids=[s.id for s in subjects or []],
+        join_date=join_date or clock.today_ist().replace(day=1),
+    )
+    with scoped(db, school):
+        created = create_student(
+            db,
+            Actor(actor.id if actor else None, actor.role.value if actor else "SYSTEM"),
+            data,
+            source=StudentSource.APP,
+            consent_at=clock.utcnow(),
+        )
+        db.commit()
+    return created
