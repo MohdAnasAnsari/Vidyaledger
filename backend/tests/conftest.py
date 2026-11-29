@@ -18,6 +18,10 @@ os.environ["APP_ENV"] = "test"
 os.environ.setdefault("ARGON2_TIME_COST", "1")
 os.environ.setdefault("ARGON2_MEMORY_KIB", "1024")
 os.environ.setdefault("AUTH_RATE_LIMIT_PER_MINUTE", "100000")
+# Tests talk to storage directly, so presigned URLs must use the reachable endpoint.
+os.environ["S3_PUBLIC_ENDPOINT_URL"] = os.environ.get("S3_ENDPOINT_URL", "http://localhost:9000")
+os.environ["S3_BUCKET_INVOICES"] = "test-invoices"
+os.environ["S3_BUCKET_NOTICES"] = "test-notices"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -28,7 +32,9 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 import app.models_registry  # noqa: E402, F401
 from app.core import clock  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
 from app.core.db import Base, get_engine, get_sessionmaker  # noqa: E402
+from app.core.storage import get_storage  # noqa: E402
 from app.core.tenancy import system_scope  # noqa: E402
 from app.main import create_app  # noqa: E402
 
@@ -44,6 +50,10 @@ def _migrated_database() -> None:
     with get_engine().begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
     command.upgrade(config, "head")
+    storage = get_storage()
+    settings = get_settings()
+    for bucket in (settings.s3_bucket_invoices, settings.s3_bucket_notices):
+        storage.ensure_bucket(bucket)
 
 
 @pytest.fixture(autouse=True)

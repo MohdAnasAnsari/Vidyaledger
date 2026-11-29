@@ -13,6 +13,7 @@ from app.core.audit import Actor
 from app.core.security import create_access_token, hash_secret
 from app.core.tenancy import TENANT_KEY, set_tenant
 from app.modules.academics.models import ClassSubject, SchoolClass, Subject, TeacherClassAssignment
+from app.modules.fees.models import FeeItem, FeeScope
 from app.modules.schools.models import School
 from app.modules.schools.schemas import SchoolSettingsData
 from app.modules.schools.service import create_school_records, current_session
@@ -184,3 +185,27 @@ def make_student(
         )
         db.commit()
     return created
+
+
+def make_fee_item(
+    db: Session,
+    cls: SchoolClass,
+    amount_rupees: int,
+    *,
+    subject: Subject | None = None,
+    name: str | None = None,
+    from_month: date | None = None,
+) -> FeeItem:
+    item = FeeItem(
+        school_id=cls.school_id,
+        session_id=cls.session_id,
+        class_id=cls.id,
+        scope=FeeScope.SUBJECT if subject else FeeScope.CLASS,
+        subject_id=subject.id if subject else None,
+        name=name or (subject.name if subject else "Tuition fee"),
+        monthly_amount_paise=amount_rupees * 100,
+        effective_from_month=from_month or date(2026, 4, 1),
+    )
+    db.add(item)
+    db.commit()
+    return item

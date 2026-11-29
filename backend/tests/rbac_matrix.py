@@ -31,6 +31,8 @@ PUBLIC: set[tuple[str, str]] = {
     ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/logout"),
     ("POST", "/api/v1/intake/google-form/{school_code}"),  # HMAC-signed webhook
+    ("POST", "/api/v1/internal/jobs/generate-dues"),  # X-Job-Token
+    ("POST", "/api/v1/internal/jobs/keepalive"),  # X-Job-Token
 }
 
 ID = "00000000-0000-4000-8000-000000000000"
@@ -84,4 +86,18 @@ RULES: list[Rule] = [
     Rule("POST", "/api/v1/intake/{submission_id}/reject", STAFF, {"reason": "dup"}),
     Rule("GET", "/api/v1/settings/intake", HM),
     Rule("POST", "/api/v1/settings/intake/rotate", HM),
+    Rule("POST", "/api/v1/settings/logo", HM),
+    # ---- fees, payments, invoices (M3)
+    Rule("GET", "/api/v1/fee-items", HM),
+    Rule("POST", "/api/v1/fee-items", HM, {}),
+    Rule("POST", "/api/v1/fee-items/{item_id}/close", HM, {"effective_to_month": "2026-01-01"}),
+    Rule("GET", "/api/v1/students/{student_id}/dues", ALL),  # students: linked only (404)
+    Rule("PATCH", "/api/v1/dues/{due_id}/override", HM, {"final_amount_paise": 0, "reason": "abc"}),
+    Rule("POST", "/api/v1/students/{student_id}/dues/generate-from-join", HM),
+    Rule("POST", "/api/v1/students/{student_id}/payments", HM, {}),
+    Rule("GET", "/api/v1/students/{student_id}/payments", ALL),
+    Rule("POST", "/api/v1/payments/{payment_id}/void", HM, {"reason": "abc"}),
+    Rule("GET", "/api/v1/invoices/{invoice_id}", ALL),
+    Rule("GET", "/api/v1/invoices/{invoice_id}/link", ALL),
+    Rule("POST", "/api/v1/invoices/{invoice_id}/regenerate", HM),
 ]
