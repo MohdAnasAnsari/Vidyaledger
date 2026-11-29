@@ -13,9 +13,11 @@ from app.core.config import get_settings
 from app.core.db import DbSession
 from app.core.errors import Unauthorized, ValidationFailed
 from app.core.tenancy import set_tenant, system_scope
+from app.modules.attendance import service as attendance_service
 from app.modules.fees import service as fees_service
 from app.modules.invoices import service as invoices_service
 from app.modules.notifications import service as notifications_service
+from app.modules.schools import service as schools_service
 from app.modules.schools.models import School, SchoolStatus
 
 logger = logging.getLogger(__name__)
@@ -95,3 +97,28 @@ def drain_outbox(session: DbSession) -> JobResult:
                 break
         counts.append(SchoolCount(school_code=school.code, count=sent))
     return JobResult(job="drain-outbox", detail="ok", schools=counts)
+
+
+@router.post("/monthly-attendance-notify")
+def monthly_attendance_notify(
+    session: DbSession,
+    month: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] = None,
+) -> JobResult:
+    """'Your attendance report for <month> is ready' (default: last month). Once per month per
+    school, so the daily cron can call it every day."""
+    target = (
+        clock.parse_month(month)
+        if month
+        else clock.add_months(clock.month_start(clock.today_ist()), -1)
+    )
+    counts: list[SchoolCount] = []
+    for school in _active_schools(session):
+        set_tenant(session, school.id)
+        if not schools_service.is_enabled(session, "attendance_students"):
+            counts.append(SchoolCount(school_code=school.code, count=0))
+            continue
+        sent = attendance_service.notify_month_reports(session, target)
+        counts.append(SchoolCount(school_code=school.code, count=sent))
+    return JobResult(
+        job="monthly-attendance-notify", detail=target.strftime("%Y-%m"), schools=counts
+    )

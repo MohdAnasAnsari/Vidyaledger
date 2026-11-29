@@ -34,6 +34,7 @@ PUBLIC: set[tuple[str, str]] = {
     ("POST", "/api/v1/internal/jobs/generate-dues"),  # X-Job-Token
     ("POST", "/api/v1/internal/jobs/keepalive"),  # X-Job-Token
     ("POST", "/api/v1/internal/jobs/drain-outbox"),  # X-Job-Token
+    ("POST", "/api/v1/internal/jobs/monthly-attendance-notify"),  # X-Job-Token
 }
 
 ID = "00000000-0000-4000-8000-000000000000"
@@ -116,4 +117,16 @@ RULES: list[Rule] = [
     Rule("DELETE", "/api/v1/notices/{notice_id}", STAFF),
     Rule("POST", "/api/v1/notices/{notice_id}/read", frozenset({S}), {}),
     Rule("GET", "/api/v1/notices/{notice_id}/file-link", ALL),
+    # ---- attendance (M5)
+    Rule("GET", "/api/v1/attendance/students", STAFF),
+    Rule("POST", "/api/v1/attendance/students/bulk", STAFF, {}),
+    Rule("GET", "/api/v1/attendance/students/{student_id}/report", ALL),  # students: linked only
+    Rule("POST", "/api/v1/attendance/teachers/check-in", frozenset({T})),
+    Rule("GET", "/api/v1/attendance/teachers/me/today", STAFF),
+    Rule("PATCH", "/api/v1/attendance/teachers/me/note", frozenset({T}), {}),
+    Rule("PUT", "/api/v1/attendance/teachers/{teacher_id}/{day}", HM, {"status": "PRESENT"}),
+    Rule("GET", "/api/v1/attendance/teachers", STAFF),
+    Rule("GET", "/api/v1/holidays", ALL),
+    Rule("POST", "/api/v1/holidays", HM, {}),
+    Rule("DELETE", "/api/v1/holidays/{holiday_id}", HM),
 ]

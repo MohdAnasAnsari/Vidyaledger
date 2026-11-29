@@ -31,7 +31,7 @@ from app.modules.academics.models import (
     TeacherClassAssignment,
 )
 from app.modules.fees.models import FeeItem, FeeScope
-from app.modules.schools.models import School
+from app.modules.schools.models import School, SchoolSettingsRow
 from app.modules.schools.schemas import SchoolSettingsData
 from app.modules.schools.service import create_school_records, current_session
 from app.modules.students.models import Student, StudentSource
@@ -61,7 +61,10 @@ def main() -> int:
             school = session.scalar(select(School).where(School.code == E2E_CODE))
             if school is None:
                 settings = SchoolSettingsData(
-                    name="E2E Public School", receipt_prefix=E2E_CODE, upi_vpa="e2e@upi"
+                    name="E2E Public School",
+                    receipt_prefix=E2E_CODE,
+                    upi_vpa="e2e@upi",
+                    weekly_off_days=[],
                 )
                 school = create_school_records(
                     session, name=settings.name, code=E2E_CODE, settings=settings
@@ -87,6 +90,12 @@ def main() -> int:
                 user.locked_until = None
                 user.deleted_at = None
             school.intake_secret = E2E_INTAKE_SECRET
+            # No weekly off: attendance specs must pass on any day of the week.
+            row = session.scalar(
+                select(SchoolSettingsRow).where(SchoolSettingsRow.school_id == school.id)
+            )
+            if row is not None and row.settings.get("weekly_off_days"):
+                row.settings = {**row.settings, "weekly_off_days": []}
             session.commit()
         _seed_academics(session, school)
     finally:

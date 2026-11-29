@@ -10,6 +10,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.ratelimit import SlidingWindowLimiter
 from app.modules.academics import router as academics_router
+from app.modules.attendance import router as attendance_router
 from app.modules.fees import router as fees_router
 from app.modules.invoices import router as invoices_router
 from app.modules.jobs import router as jobs_router
@@ -41,6 +42,9 @@ def build_api_router() -> APIRouter:
     api.include_router(jobs_router.router)
     api.include_router(notifications_router.router)
     api.include_router(notices_router.router)
+    api.include_router(attendance_router.students_router)
+    api.include_router(attendance_router.teachers_router)
+    api.include_router(attendance_router.holidays_router)
     return api
 
 

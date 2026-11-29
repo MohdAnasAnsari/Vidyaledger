@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attendance {{ month_label }}</title>
+<style>
+  @font-face { font-family: "Noto Sans"; src: url("NotoSans-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans"; src: url("NotoSans-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Noto Sans Devanagari"; src: url("NotoSansDevanagari-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans Devanagari"; src: url("NotoSansDevanagari-Bold.ttf"); font-weight: 700; }
+  @page { size: A5; margin: 10mm; }
+  body { font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif; font-size: 9pt; color: #0f172a; margin: 0; }
+  h1 { font-size: 13pt; margin: 0; }
+  h2 { font-size: 11pt; margin: 3mm 0 2mm; }
+  .muted { color: #475569; }
+  table.meta td { padding: .6mm 4mm .6mm 0; }
+  table.cal { width: 100%; border-collapse: collapse; margin-top: 2mm; table-layout: fixed; }
+  table.cal th { font-size: 7.5pt; color: #475569; padding: 1mm 0; }
+  table.cal td { border: .5pt solid #cbd5e1; height: 9mm; vertical-align: top; padding: .8mm; }
+  .d { font-size: 7pt; color: #64748b; }
+  .m { font-size: 10pt; font-weight: 700; text-align: center; }
+  td.present { background: #dcfce7; } td.absent { background: #fee2e2; }
+  td.leave { background: #fef3c7; } td.half_day { background: #e0e7ff; } td.off { background: #f1f5f9; }
+  table.sum { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+  table.sum td { padding: 1mm 0; border-bottom: .5pt solid #e2e8f0; }
+  table.sum td.n { text-align: right; font-weight: 700; }
+  .big { font-size: 14pt; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>{{ school_name }}</h1>
+<h2>Attendance report · {{ month_label }}</h2>
+<table class="meta">
+  <tr><td class="muted">Student</td><td><strong>{{ student_name }}</strong></td></tr>
+  <tr><td class="muted">Father</td><td>{{ father_name }}</td></tr>
+  <tr><td class="muted">Class</td><td>{{ class_label }}{% if roll_no %} · Roll {{ roll_no }}{% endif %}</td></tr>
+</table>
+
+<table class="cal">
+  <thead><tr>{% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}<th>{{ d }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for week in weeks %}
+    <tr>
+    {% for c in week %}
+      {% if c.blank %}<td></td>{% else %}<td class="{{ c.cls }}"><div class="d">{{ c.day }}</div><div class="m">{{ c.mark }}</div></td>{% endif %}
+    {% endfor %}
+    {% for _ in range(7 - week|length) %}<td></td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">P present · A absent · L leave · ½ half day · H holiday / weekly off</p>
+
+<table class="sum">
+  <tr><td>Working days</td><td class="n">{{ summary.working_days }}</td></tr>
+  <tr><td>Present</td><td class="n">{{ summary.present }}</td></tr>
+  <tr><td>Half days (count as ½)</td><td class="n">{{ summary.half_day }}</td></tr>
+  <tr><td>Absent</td><td class="n">{{ summary.absent }}</td></tr>
+  <tr><td>Leave</td><td class="n">{{ summary.leave }}</td></tr>
+  {% if summary.not_marked %}<tr><td>Not marked</td><td class="n">{{ summary.not_marked }}</td></tr>{% endif %}
+  <tr><td class="big">Attendance</td><td class="n big">{{ percentage }}</td></tr>
+</table>
+<p class="muted">Generated on {{ generated_on }}.</p>
+</body>
+</html>
