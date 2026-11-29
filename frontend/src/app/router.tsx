@@ -1,5 +1,12 @@
 import { createBrowserRouter } from 'react-router';
+import { AcademicsPage } from '../features/academics/AcademicsPage';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
+import { SelectStudentPage } from '../features/auth/SelectStudentPage';
+import { IntakeQueuePage } from '../features/intake/IntakeQueuePage';
+import { IntakeReviewPage } from '../features/intake/IntakeReviewPage';
+import { AddStudentPage } from '../features/students/AddStudentPage';
+import { StudentDetailPage } from '../features/students/StudentDetailPage';
+import { StudentsPage } from '../features/students/StudentsPage';
 import { ChangeSecretPage } from '../features/auth/ChangeSecretPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -19,14 +26,26 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: '/change-secret', element: <ChangeSecretPage /> },
+      { path: '/select-student', element: <SelectStudentPage /> },
       {
         element: <AppShell />,
         children: [
           { index: true, path: '/', element: <HomePage /> },
           { path: '/more', element: <MorePage /> },
           {
+            element: <RequireRole roles={['TEACHER', 'HEADMASTER']} />,
+            children: [
+              { path: '/students', element: <StudentsPage /> },
+              { path: '/students/new', element: <AddStudentPage /> },
+              { path: '/students/:id', element: <StudentDetailPage /> },
+              { path: '/intake', element: <IntakeQueuePage /> },
+              { path: '/intake/:id', element: <IntakeReviewPage /> },
+            ],
+          },
+          {
             element: <RequireRole roles={['HEADMASTER']} />,
             children: [
+              { path: '/academics', element: <AcademicsPage /> },
               { path: '/teachers', element: <TeachersPage /> },
               { path: '/settings', element: <SettingsPage /> },
               { path: '/audit-log', element: <AuditLogPage /> },

@@ -25,7 +25,7 @@ export function Splash({ waking, onRetry }: { waking?: boolean; onRetry?: () => 
 
 /** Signed-in only. Sends users who must change their PIN/password to that screen first. */
 export function RequireAuth() {
-  const { status, me, retryBoot } = useAuth();
+  const { status, me, retryBoot, studentId } = useAuth();
   const location = useLocation();
 
   if (status === 'loading') return <Splash />;
@@ -35,6 +35,16 @@ export function RequireAuth() {
   }
   if (me.must_change_secret && location.pathname !== '/change-secret') {
     return <Navigate to="/change-secret" replace />;
+  }
+  // Sibling logins choose a child first (brief §7).
+  if (
+    me.role === 'STUDENT' &&
+    !me.must_change_secret &&
+    me.students.length > 1 &&
+    !studentId &&
+    location.pathname !== '/select-student'
+  ) {
+    return <Navigate to="/select-student" replace />;
   }
   return <Outlet />;
 }

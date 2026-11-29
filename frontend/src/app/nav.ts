@@ -30,7 +30,7 @@ export const BOTTOM_NAV: NavItem[] = [
 ];
 
 /** Paths whose screens exist; tabs for later milestones stay hidden until they land. */
-export const AVAILABLE_PATHS = new Set<string>(['/', '/more']);
+export const AVAILABLE_PATHS = new Set<string>(['/', '/more', '/students']);
 
 export function navFor(me: Me): NavItem[] {
   return BOTTOM_NAV.filter(
@@ -50,9 +50,18 @@ export interface MoreLink {
 
 /** Secondary destinations that don't fit the 5-tab bottom bar. Extended per milestone. */
 export const MORE_LINKS: MoreLink[] = [
+  { to: '/students/new', labelKey: 'students.add', roles: ['TEACHER', 'HEADMASTER'] },
+  {
+    to: '/intake',
+    labelKey: 'intake.title',
+    roles: ['TEACHER', 'HEADMASTER'],
+    feature: 'google_form_intake',
+  },
+  { to: '/academics', labelKey: 'more.academics', roles: ['HEADMASTER'] },
   { to: '/teachers', labelKey: 'more.teachers', roles: ['HEADMASTER'] },
   { to: '/settings', labelKey: 'more.settings', roles: ['HEADMASTER'] },
   { to: '/audit-log', labelKey: 'more.auditLog', roles: ['HEADMASTER'] },
   { to: '/change-secret', labelKey: 'more.changePassword', roles: ['TEACHER', 'HEADMASTER'] },
   { to: '/change-secret', labelKey: 'more.changePin', roles: ['STUDENT'] },
+  { to: '/select-student', labelKey: 'select.switch', roles: ['STUDENT'] },
 ];

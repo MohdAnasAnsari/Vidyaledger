@@ -78,7 +78,8 @@
     "passwordChanged": "पासवर्ड बदल गया"
   },
   "home": {
-    "greeting": "नमस्ते, {{name}}"
+    "greeting": "नमस्ते, {{name}}",
+    "yourChild": "आपका बच्चा"
   },
   "more": {
     "teachers": "शिक्षक",
@@ -86,7 +87,8 @@
     "auditLog": "ऑडिट लॉग",
     "changePassword": "पासवर्ड बदलें",
     "changePin": "PIN बदलें",
-    "logout": "लॉग आउट"
+    "logout": "लॉग आउट",
+    "academics": "कक्षाएँ और विषय"
   },
   "weekdays": {
     "MON": "सोम",
@@ -96,5 +98,26 @@
     "FRI": "शुक्र",
     "SAT": "शनि",
     "SUN": "रवि"
+  },
+  "select": {
+    "title": "अपना बच्चा चुनें",
+    "intro": "यह मोबाइल नंबर एक से ज़्यादा छात्रों से जुड़ा है।",
+    "switch": "बच्चा बदलें"
+  },
+  "students": {
+    "add": "छात्र जोड़ें",
+    "class": "कक्षा",
+    "subjects": "विषय",
+    "fatherName": "पिता का नाम",
+    "fatherPhone": "पिता का मोबाइल नंबर",
+    "rollShort": "रोल",
+    "status": {
+      "ACTIVE": "सक्रिय",
+      "PENDING": "ड्राफ़्ट",
+      "LEFT": "छोड़ दिया"
+    }
+  },
+  "intake": {
+    "title": "प्रवेश कतार"
   }
 }

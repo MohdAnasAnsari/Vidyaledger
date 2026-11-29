@@ -19,6 +19,7 @@ import {
 import { ApiError, api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { useAuth } from '../auth/useAuth';
+import { IntakeConfigCard } from './IntakeConfigCard';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
 const FLAG_KEYS = [
@@ -359,6 +360,7 @@ export function SettingsPage() {
       )}
       {settings.data && <SchoolForm key={settings.dataUpdatedAt} settings={settings.data} />}
       <FlagsCard />
+      <IntakeConfigCard />
       <SessionsCard />
     </section>
   );

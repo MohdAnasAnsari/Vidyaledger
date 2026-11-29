@@ -46,7 +46,8 @@
     "yes": "Yes",
     "no": "No",
     "all": "All",
-    "back": "Back"
+    "back": "Back",
+    "copied": "Copied"
   },
   "roles": {
     "STUDENT": "Student / Parent",
@@ -86,7 +87,9 @@
     "passwordChanged": "Password changed"
   },
   "home": {
-    "greeting": "Namaste, {{name}}"
+    "greeting": "Namaste, {{name}}",
+    "yourChild": "Your child",
+    "noChildLinked": "No student is linked to this login yet. Please contact the school."
   },
   "more": {
     "teachers": "Teachers",
@@ -94,7 +97,8 @@
     "auditLog": "Audit log",
     "changePassword": "Change password",
     "changePin": "Change PIN",
-    "logout": "Log out"
+    "logout": "Log out",
+    "academics": "Classes & subjects"
   },
   "teachers": {
     "name": "Full name",
@@ -141,7 +145,16 @@
     "addSession": "Add academic session",
     "sessionName": "Name",
     "startDate": "Start date",
-    "endDate": "End date"
+    "endDate": "End date",
+    "googleForm": "Google Form admissions",
+    "googleFormHelp": "Paste these into the Apps Script attached to your admission form (see the setup guide).",
+    "webhookUrl": "Webhook URL",
+    "secret": "Secret",
+    "show": "Show",
+    "hide": "Hide",
+    "rotate": "Rotate secret",
+    "rotateConfirm": "Create a new secret? The form stops working until you paste the new secret into the Apps Script.",
+    "secretRotated": "New secret created"
   },
   "weekdays": {
     "MON": "Mon",
@@ -164,5 +177,108 @@
     "entity": "What changed",
     "allEntities": "Everything",
     "empty": "Nothing recorded yet"
+  },
+  "select": {
+    "title": "Choose your child",
+    "intro": "This mobile number is linked to more than one student.",
+    "switch": "Switch child"
+  },
+  "students": {
+    "add": "Add student",
+    "save": "Save student",
+    "edit": "Edit student",
+    "empty": "No students found",
+    "fullName": "Student's full name",
+    "fatherName": "Father's name",
+    "fatherShort": "Father:",
+    "fatherPhone": "Father's mobile number",
+    "fatherPhoneHint": "The family logs in with this number. Brothers and sisters share it.",
+    "studentPhone": "Student's mobile (optional)",
+    "class": "Class",
+    "chooseClass": "Choose a class",
+    "allClasses": "All classes",
+    "subjects": "Subjects",
+    "noSubjectsInClass": "No subjects are set up for this class yet.",
+    "joinDate": "Date of joining",
+    "leaveDate": "Leaving date",
+    "dob": "Date of birth (optional)",
+    "rollNo": "Roll number",
+    "rollNoHint": "Leave empty to use the next free number.",
+    "rollShort": "Roll",
+    "rollInvalid": "Use digits only",
+    "address": "Address (optional)",
+    "consentLabel": "The parent agreed that the school may store and use this information for fees, attendance and notices (DPDP Act 2023).",
+    "consentRequired": "Parent consent is required",
+    "saveAsDraft": "Save as draft (activate later; no login yet)",
+    "statusLabel": "Status",
+    "status": {
+      "ACTIVE": "Active",
+      "PENDING": "Draft",
+      "LEFT": "Left"
+    },
+    "searchPlaceholder": "Search name, father or mobile",
+    "addedByMe": "Only students I added",
+    "addedBy": "Added by",
+    "viaForm": "via Google Form",
+    "pinTitle": "One-time PIN for the parent",
+    "pinNote": "Shown only once. The family logs in with {{phone}} and this PIN, and must change it the first time.",
+    "linkedExisting": "Added to the existing family login {{phone}}. They use their current PIN.",
+    "savedDraft": "Saved as draft",
+    "activate": "Activate",
+    "resetPin": "Reset PIN",
+    "resetPinConfirm": "Give the family login {{phone}} a new one-time PIN? Brothers/sisters on this login use it too.",
+    "changeSubjects": "Change subjects",
+    "subjectsNextMonth": "Changes apply from next month. This month's fees stay as they are.",
+    "subjectsChanged": "Subjects updated (from next month)",
+    "markLeft": "Mark as left",
+    "leaveConfirm": "Mark {{name}} as left? Fees stop after the leaving month.",
+    "classChangeHint": "Fees for the new class apply from next month."
+  },
+  "intake": {
+    "title": "Admission queue",
+    "empty": "Nothing here",
+    "problems": "{{count}} problems",
+    "maybeDuplicate": "Possible duplicate",
+    "status": {
+      "PENDING": "To review",
+      "DUPLICATE": "Duplicates?",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "submitted": "Submitted",
+    "fixThese": "Please check:",
+    "duplicateNote": "A student with the same name, father and class (or the same mobile) may already exist. Check before approving.",
+    "approve": "Approve & create student",
+    "reject": "Reject",
+    "reason": "Reason",
+    "rejected": "Submission rejected",
+    "rejectedBy": "Rejected by {{name}}",
+    "openStudent": "Open student"
+  },
+  "academics": {
+    "classes": "Classes",
+    "subjects": "Subjects",
+    "addClass": "Add class",
+    "className": "Class name",
+    "classNameHint": "e.g. 6, 10, LKG",
+    "section": "Section (optional)",
+    "sectionHint": "e.g. A",
+    "order": "Display order",
+    "noClasses": "No classes in this session yet",
+    "noSubjectsYet": "No subjects yet",
+    "studentCount": "{{count}} students",
+    "classTitle": "Class {{label}}",
+    "subjectsOffered": "Subjects offered",
+    "noSubjects": "Add subjects in the Subjects tab first.",
+    "saveSubjects": "Save subjects",
+    "teachers": "Teachers",
+    "classTeacher": "Class teacher",
+    "remove": "Remove",
+    "teacher": "Teacher",
+    "chooseTeacher": "Choose a teacher",
+    "anySubject": "All subjects",
+    "assign": "Assign",
+    "subjectName": "Subject name",
+    "subjectCode": "Code"
   }
 }

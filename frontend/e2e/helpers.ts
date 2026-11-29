@@ -18,8 +18,15 @@ export async function login(page: Page, who: AccountKey): Promise<void> {
   await page.getByLabel('Mobile number').fill(account.phone);
   await page.getByLabel(who === 'student' ? '6-digit PIN' : 'Password').fill(account.secret);
   await page.getByRole('button', { name: 'Log in' }).click();
+  if (who === 'student') {
+    // The seeded parent has two children (siblings): pick the first.
+    await expect(page.getByRole('heading', { name: 'Choose your child' })).toBeVisible();
+    await page.getByRole('button', { name: /E2E Child/ }).click();
+  }
   await expect(page.getByRole('heading', { name: /^Namaste/ })).toBeVisible();
 }
+
+export const E2E_INTAKE_SECRET = 'e2e-intake-secret-0123456789';
 
 export async function logout(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'More' }).click();
