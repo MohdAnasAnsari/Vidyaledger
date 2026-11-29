@@ -10,6 +10,10 @@ from app.core.errors import install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.ratelimit import SlidingWindowLimiter
 from app.modules.academics import router as academics_router
+from app.modules.fees import router as fees_router
+from app.modules.invoices import router as invoices_router
+from app.modules.jobs import router as jobs_router
+from app.modules.payments import router as payments_router
 from app.modules.schools import router as schools_router
 from app.modules.students import router as students_router
 from app.modules.users import router as users_router
@@ -29,6 +33,10 @@ def build_api_router() -> APIRouter:
     api.include_router(students_router.router)
     api.include_router(students_router.webhook_router)
     api.include_router(students_router.intake_router)
+    api.include_router(fees_router.router)
+    api.include_router(payments_router.router)
+    api.include_router(invoices_router.router)
+    api.include_router(jobs_router.router)
     return api
 
 

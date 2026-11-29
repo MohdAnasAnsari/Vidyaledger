@@ -1,9 +1,13 @@
 import uuid
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, UploadFile, status
 from pydantic import BaseModel
 
+from app.core import files
+from app.core.config import get_settings as get_app_settings
 from app.core.db import DbSession
+from app.core.errors import ValidationFailed
+from app.core.storage import get_storage
 from app.modules.schools import service
 from app.modules.schools.schemas import (
     AcademicSessionIn,
@@ -90,3 +94,21 @@ def rotate_intake_secret(user: HeadmasterUser, session: DbSession) -> IntakeConf
     return IntakeConfigOut(
         webhook_path=f"/api/v1/intake/google-form/{school.code}", secret=school.intake_secret
     )
+
+
+MAX_LOGO_BYTES = 1024 * 1024
+
+
+@router.post("/settings/logo")
+def upload_logo(file: UploadFile, user: HeadmasterUser, session: DbSession) -> SettingsOut:
+    """School logo printed on invoices: PNG or JPEG up to 1 MB (checked by magic bytes)."""
+    data = file.file.read(MAX_LOGO_BYTES + 1)
+    if len(data) > MAX_LOGO_BYTES:
+        raise ValidationFailed("The logo must be 1 MB or smaller.", code="FILE_TOO_LARGE")
+    kind = files.detect(data)
+    if kind not in (files.PNG, files.JPEG):
+        raise ValidationFailed("Upload a PNG or JPEG image.", code="FILE_TYPE_NOT_ALLOWED")
+    key = f"schools/{user.school_id}/logo.{kind.extension}"
+    get_storage().put(get_app_settings().s3_bucket_invoices, key, data, kind.mime)
+    service.set_logo_path(session, user.actor, key)
+    return _settings_out(session, user.school_id)

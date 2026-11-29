@@ -30,6 +30,7 @@ from app.modules.academics.models import (
     Subject,
     TeacherClassAssignment,
 )
+from app.modules.fees.models import FeeItem, FeeScope
 from app.modules.schools.models import School
 from app.modules.schools.schemas import SchoolSettingsData
 from app.modules.schools.service import create_school_records, current_session
@@ -41,6 +42,7 @@ from app.modules.users.models import Role, User
 E2E_CODE = "E2E"
 E2E_INTAKE_SECRET = "e2e-intake-secret-0123456789"  # noqa: S105 (test fixture)
 SUBJECTS = [("MATH", "Mathematics"), ("ENG", "English"), ("SCI", "Science")]
+FEES_RUPEES = {"MATH": 300, "ENG": 200, "SCI": 400}
 CHILDREN = ["E2E Child", "E2E Sibling"]
 ACCOUNTS = [
     (Role.HEADMASTER, "9000000001", "E2E Headmaster", "E2e-Head-pass1"),
@@ -138,6 +140,25 @@ def _seed_academics(session, school: School) -> None:  # type: ignore[no-untyped
                 is_class_teacher=True,
             )
         )
+    session.flush()
+    session_row = current_session(session)
+    for subject in subjects:
+        exists_fee = session.scalar(
+            select(FeeItem).where(FeeItem.class_id == cls.id, FeeItem.subject_id == subject.id)
+        )
+        if exists_fee is None:
+            session.add(
+                FeeItem(
+                    school_id=school.id,
+                    session_id=session_row.id,
+                    class_id=cls.id,
+                    scope=FeeScope.SUBJECT,
+                    subject_id=subject.id,
+                    name=subject.name,
+                    monthly_amount_paise=FEES_RUPEES[subject.code] * 100,
+                    effective_from_month=session_row.start_date,
+                )
+            )
     session.flush()
     for name in CHILDREN:
         exists = session.scalar(
