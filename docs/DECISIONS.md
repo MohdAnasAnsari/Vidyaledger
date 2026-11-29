@@ -422,3 +422,53 @@ Phones get the `upi://` button, which opens the UPI app chooser. *(M6, Claude)*
 **D-096: actionlint runs in CI.** `cron-jobs.yml` had a plain YAML scalar containing `: `. GitHub
 could not parse the file, so the scheduled jobs never ran, and each push only showed a 0-second
 "failure". *(M6, Claude)*
+
+**D-097: Offline = read-only copies of what was last loaded** (brief §9). Successful queries for
+dues, payments, claims, notices, the inbox, attendance reports, the teacher month, teacher payments
+and holidays are persisted to `localStorage` with TanStack Query persist (max age 7 days, version
+buster). The signed-in user (`/me`) is also kept. If the phone has no network at start-up, the app
+opens in an "offline" state with that data and the existing offline banner, and resumes the real
+session when the network returns. Both copies are deleted on logout or when the session is lost.
+Responses are not cached in the service worker: the Cache API is keyed by URL only, so a second
+person on a shared phone could be shown the first person's data. *(M7, Claude)*
+
+**D-098: Security headers in two places.** The API sends a deny-all CSP (it only returns JSON, PDF and
+CSV), `nosniff`, `DENY`, `no-referrer`, `no-store`, and HSTS in production. The SPA's CSP
+(`script-src 'self'`, `style-src 'self' 'unsafe-inline'` for React/Radix style attributes,
+`img-src 'self' data: blob:` for the QR code, `connect-src 'self'` since `/api` is same-origin,
+`frame-ancestors 'none'`) lives in `vercel.json`. `vite preview` serves the same headers, so the E2E
+suite runs under the production CSP. *(M7, Claude)*
+
+**D-099: Search text is literal.** `%`, `_` and `\` in search boxes are escaped
+(`app/core/search.py`), so "%" doesn't match everyone. Values always go through bound parameters
+(ORM). Bad enum or uuid filters return 422 with the standard error shape, never a database error
+(SEC-01). *(M7, Claude)*
+
+**D-100: Anonymization keeps money, removes identity** (brief §9 DPDP). It applies to LEFT students
+only and asks for an explicit `confirm: true`. Financial and attendance rows stay, under
+`Former student #<id>`. Phones are replaced with stable `0xxxxxxxxx` placeholders, which are never
+valid mobiles, so unique keys still hold and nobody can sign in with them. The append-only audit log
+keeps its historical before/after values: it is the school's legal record and only the HM can read
+it. That is why the anonymize audit row itself records no names. *(M7, Claude)*
+
+**D-101: Every foreign key and every tenant table has a leading index,** enforced by
+`tests/test_indexes.py`. It found `payment_claims.payment_id`, which is now indexed. Query plans on
+the 500-student demo data are in TESTING_CHECKLIST PERF-02. *(M7, Claude)*
+
+**D-102: Backups are encrypted workflow artifacts** (90 days), not a storage bucket. They are free,
+need no extra credentials, and are encrypted with AES-256 (`gpg --symmetric`) because anyone with
+read access to the repo can download artifacts. Restore uses `pg_restore` from the same Postgres 17
+image. *(M7, Claude)*
+
+**D-103: Demo data** (`make seed`): 1 school, 10 classes, 6 teachers, 500 students (about 15 %
+Devanagari names, about 8 % siblings sharing a login), a fee rise in April, some mid-year joiners
+and leavers, 12 months of dues and payments through the real payment service (FIFO, invoices,
+credit), bulk-inserted attendance, holidays and teacher payments. Payment habits are prompt, late,
+partial or defaulter. Fixed random seed; refused in production. Every demo login shares one PIN and
+one password, printed at the end. *(M7, Claude)*
+
+**D-104: Free-tier production notes.** Render's free instance sleeps after 15 minutes (the first
+request takes about 1 minute; the app shows "waking up" and retries) and has no Shell, so
+`create_school.py` runs from a laptop against the direct DB URL. `JWT_SECRET`/`JOB_TOKEN` are
+Render-generated. Supabase's free project pauses after a week without activity, which the daily
+keepalive prevents. *(M7, Claude)*

@@ -23,7 +23,7 @@ from that spreadsheet, so the wording matches it exactly.
 | M4 Notifications + notices | NOT-*, PLT-02 | ✅ 2026-11-29 (manual: NOT-05/06 push on real phones with VAPID keys, PLT-02) |
 | M5 Attendance | ATT-*, TAT-* | ✅ 2026-11-29 (manual: ATT-01 on a real phone, ATT-06 PDF on a real phone) |
 | M6 Payroll, reports, UPI | PAYT-*, INV-07 | ✅ 2026-11-29 (manual: INV-07 UPI app on a real Android/iPhone) |
-| M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | — |
+| M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | ✅ 2026-11-29 for everything that can run without the owner's accounts and phones. Owner: OPS-04 deploy, OPS-01 secrets, PERF-01 on Android, SEC-05 log check |
 
 ## Automated tests that don't map to a tracker row (M0)
 
@@ -103,7 +103,7 @@ from that spreadsheet, so the wording matches it exactly.
 | INV-04 | M3 | Student opens View and Download | Both work on Android, iPhone and laptop | P0 | Manual | All | Manual on Android, iPhone, laptop. Automated part: `e2e/fees.spec.ts` (View opens a 5-minute signed PDF URL on Chromium + WebKit) | In progress |
 | INV-05 | M3 | Signed link used after 5 min | Access denied | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_signed_link_is_short_lived_and_scoped* (1-second URL refused after expiry; API links are 300 s) | Pass |
 | INV-06 | M3 | PDF render fails (simulate storage down) | Payment still saved; 'PDF pending'; regenerate works | P1 | Auto | API | `backend/tests/test_invoices.py` › *test_pdf_failure_keeps_the_payment_and_regenerate_fixes_it*, *test_keepalive_retries_pending_pdfs* | Pass |
-| INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | Auto: `backend/tests/test_upi.py` (link amount/note, claims approve/reject); `e2e/reports.spec.ts` (link href, claim → HM approves). Manual: tap the link on a real Android + iPhone and scan the desktop QR | Partial |
+| INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | Auto: `backend/tests/test_upi.py` (link amount/note, claims approve/reject); `e2e/reports.spec.ts` (link href, claim → HM approves). Manual: tap the link on a real Android + iPhone and scan the desktop QR | In progress |
 
 ### Student attendance
 
@@ -150,35 +150,35 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| SEC-01 | M7 | SQL injection strings in search/filters | No error leak; no data change | P0 | Auto | API | — | Not started |
+| SEC-01 | M7 | SQL injection strings in search/filters | No error leak; no data change | P0 | Auto | API | `backend/tests/test_security.py` › *test_injection_strings_in_search_and_filters_are_just_text* (search, status, class_id, entity filters; row count unchanged; `%`/`_` literal), *test_like_pattern_escaping* | Pass |
 | SEC-02 | M1 | Secrets scan of repo | No keys/passwords committed | P0 | Auto | Repo | CI job `secrets`: gitleaks v8.30.1 over full git history with `.gitleaks.toml` | Pass |
 | SEC-03 | M1 | Audit log for create/update/delete/void | Actor, before/after, time recorded | P0 | Auto | API | `test_audit_and_errors.py` › *test_audit_rows_record_actor_before_after_and_time*, *test_audit_log_is_append_only_in_the_database*; `test_teachers.py` › *test_hm_creates_teacher_who_must_change_password*; `test_school_config.py` › *test_hm_reads_and_updates_settings_with_audit* | Pass |
-| SEC-04 | M7 | Security headers + CORS | CSP, HSTS present; other origins blocked | P1 | Auto | API | — | Not started |
-| SEC-05 | M7 | Logs contain no full phone numbers | Phones masked | P1 | Manual | Logs | — | Not started |
+| SEC-04 | M7 | Security headers + CORS | CSP, HSTS present; other origins blocked | P1 | Auto | API | `backend/tests/test_security.py` › *test_security_headers_on_every_api_response* (CSP, nosniff, DENY, no-store; HSTS in production), *test_cors_allows_only_the_frontend_origin*. SPA CSP in `frontend/vercel.json`, also served by `vite preview`, so the whole E2E suite runs under it | Pass |
+| SEC-05 | M7 | Logs contain no full phone numbers | Phones masked | P1 | Manual | Logs | Auto: `backend/tests/test_audit_and_errors.py` › *test_phone_numbers_are_masked_in_log_output*. Manual: after deploy, check Render logs for a login request show `98xxxxxx10` | In progress |
 
 ### Platform & UI
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| PLT-01 | M0 | Install PWA on Android Chrome | Installs; opens full-screen with icon | P0 | Manual | Android | Manual on phone. Automated pre-check: `frontend/e2e/smoke.spec.ts` › *Chromium reports the app as installable (PLT-01 pre-check)* | Ready for owner test |
+| PLT-01 | M0 | Install PWA on Android Chrome | Installs; opens full-screen with icon | P0 | Manual | Android | Manual on phone. Automated pre-check: `frontend/e2e/smoke.spec.ts` › *Chromium reports the app as installable (PLT-01 pre-check)* | In progress |
 | PLT-02 | M4 | Add to Home Screen on iPhone Safari | Installs; app opens standalone | P0 | Manual | iPhone | Manual on iPhone Safari. The in-app guide ('Share → Add to Home Screen') shows when not installed | Not started |
-| PLT-03 | M7 | Layouts at 360px, 390px, laptop | No overflow / horizontal scroll | P0 | Auto+Manual | All | Partial (M0): `frontend/e2e/smoke.spec.ts` › *layout has no horizontal scroll at this viewport* (360×800, 390×844 on Chromium + WebKit). Full role screens in M7. | Not started |
-| PLT-04 | M7 | Playwright E2E on Chromium + WebKit | All role flows pass on both engines | P0 | Auto | CI | Pipeline in place (M0): CI job `e2e` runs Playwright on Chromium + WebKit. Role flows arrive with their milestones. | Not started |
-| PLT-05 | M7 | Offline / server waking up (cold start) | Friendly banner/loader; no crash; retry works | P1 | Manual | All | M0 has the 'waking up' + retry state (`ServerStatus`). Manual check in M7. | Not started |
+| PLT-03 | M7 | Layouts at 360px, 390px, laptop | No overflow / horizontal scroll | P0 | Auto+Manual | All | `frontend/e2e/layout.spec.ts`: every main screen of each role has no horizontal scroll at 360×800, 390×844 (Chromium + WebKit) and 1366×768 (project `chromium-laptop`); `smoke.spec.ts` login page. Manual: glance on the owner's phone | Pass |
+| PLT-04 | M7 | Playwright E2E on Chromium + WebKit | All role flows pass on both engines | P0 | Auto | CI | CI job `e2e`: auth, students/intake, fees/invoices, attendance, notices, payroll/UPI/reports, offline, layout specs on Chromium + WebKit, both phone sizes | Pass |
+| PLT-05 | M7 | Offline / server waking up (cold start) | Friendly banner/loader; no crash; retry works | P1 | Manual | All | Auto: `frontend/e2e/offline.spec.ts` (offline start-up shows saved fees + banner; back online resumes; logout wipes the copy). The 'waking up' + retry state: `ServerStatus`/Splash. Manual: first request after Render sleeps | In progress |
 
 ### Load & limits
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| PERF-01 | M7 | Seed 500 students x 12 months | Class fee view loads < 2 s on phone | P0 | Manual | Android | — | Not started |
-| PERF-02 | M7 | List endpoints p95 | < 500 ms locally | P1 | Auto | API | — | Not started |
-| PERF-03 | M7 | Storage after 500 invoices | Usage noted; within free 1 GB | P2 | Manual | Ops | — | Not started |
+| PERF-01 | M7 | Seed 500 students x 12 months | Class fee view loads < 2 s on phone | P0 | Manual | Android | Seed: `make seed` (500 students × 12 months: 5,748 dues, 5,089 payments + invoices, 144,711 attendance rows). Local API: class fee view p95 215 ms. Manual: open Fees on a mid-range Android over 4G after deploy | In progress |
+| PERF-02 | M7 | List endpoints p95 | < 500 ms locally | P1 | Auto | API | `backend/scripts/perf_check.py` on the seed (2026-11-29, 30 calls each): worst p95 215 ms (class fee view), dashboard 208 ms, everything else < 100 ms. EXPLAIN: dashboard attendance uses `ix_student_attendance_class_date`; defaulters aggregate 2 ms. `tests/test_indexes.py` keeps every FK/tenant table indexed | Pass |
+| PERF-03 | M7 | Storage after 500 invoices | Usage noted; within free 1 GB | P2 | Manual | Ops | Estimate: invoice PDF ≈ 25-40 KB → 500 invoices ≈ 15-20 MB of the 1 GB Supabase Storage. The demo DB dump is 10.8 MB for 500 students × 12 months. Manual: read Supabase Storage usage after real use | In progress |
 
 ### Ops
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| OPS-01 | M7 | Weekly backup job | Dump created | P0 | Auto | CI | — | Not started |
-| OPS-02 | M7 | Restore backup on scratch DB | Data intact, app runs | P0 | Manual | Ops | — | Not started |
-| OPS-03 | M3 | Monthly dues cron (GitHub Actions) | Runs on 1st; idempotent | P0 | Auto | CI | `.github/workflows/cron-jobs.yml` (daily 00:30 IST, idempotent) + `backend/tests/test_fees.py` › *test_generation_is_idempotent*. Live run checked after deployment (M7) | In progress |
-| OPS-04 | M7 | Deploy: Vercel + Render + Supabase | Live URL works on phone and laptop | P0 | Manual | All | — | Not started |
+| OPS-01 | M7 | Weekly backup job | Dump created | P0 | Auto | CI | `.github/workflows/backup.yml` (weekly pg_dump → AES-256 gpg → 90-day artifact; actionlint-clean). Needs `BACKUP_DATABASE_URL` + `BACKUP_PASSPHRASE` secrets, then **Run workflow** once | In progress |
+| OPS-02 | M7 | Restore backup on scratch DB | Data intact, app runs | P0 | Manual | Ops | Local drill 2026-11-29 on the demo DB: pg_dump (10.8 MB) → gpg encrypt → sha256 check → decrypt (byte-identical) → pg_restore into a scratch DB → row counts identical for 9 tables, alembic head + audit trigger present → API started on it and `perf_check` passed. Owner: repeat once with a Supabase backup (DEPLOYMENT.md §6) | Pass |
+| OPS-03 | M3 | Monthly dues cron (GitHub Actions) | Runs on 1st; idempotent | P0 | Auto | CI | `.github/workflows/cron-jobs.yml` (daily 00:30 IST; the YAML was unparseable until M6, now fixed and guarded by actionlint in CI, D-096) + `backend/tests/test_fees.py` › *test_generation_is_idempotent*. Live: after deploy, Actions → Scheduled jobs → Run workflow | In progress |
+| OPS-04 | M7 | Deploy: Vercel + Render + Supabase | Live URL works on phone and laptop | P0 | Manual | All | Ready: `render.yaml`, `frontend/vercel.json`, DEPLOYMENT.md §3 step by step + §3.6 checklist. Needs the owner's Supabase/Render/Vercel accounts | Not started |

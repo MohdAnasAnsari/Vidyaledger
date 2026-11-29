@@ -13,8 +13,9 @@ docker compose run --rm api python scripts/create_school.py \
   --hm-name "Asha Verma" --hm-phone 9876543210
 ```
 
-Production: run the same command in the Render service's **Shell** tab. The service already has the
-production `DATABASE_URL`.
+Production: run the same script from your computer with the production database URL and secrets
+(Render's Shell tab needs a paid plan). The exact command is in
+[DEPLOYMENT.md §3.5](DEPLOYMENT.md#35-first-school-and-first-login).
 
 | Flag | Required | Meaning |
 |---|---|---|

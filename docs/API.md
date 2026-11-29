@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M6. Each milestone adds its endpoints here. The planned surface
+> Status: M7 (complete). Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -241,3 +241,18 @@ that start with `= + - @` are prefixed with `'` (CSV injection guard), except pl
 | `GET /payment-claims?status=&page=&limit=` | HM | |
 | `POST /payment-claims/{id}/approve` | HM | `{amount_paise?, months?}` (default: the claimed values; `months: []` = oldest first). Records a normal UPI payment (Idempotency-Key `claim:<id>`) with invoice and family notification, in the same transaction as the claim decision. 409 `CLAIM_DECIDED` |
 | `POST /payment-claims/{id}/reject` | HM | `{reason}`. The family is notified with the reason; the same UTR may be claimed again |
+
+## Privacy / DPDP (M7, HM only)
+
+| Method & path | Notes |
+|---|---|
+| `GET /students/{id}/export` | JSON file with everything held about the student: profile and consent time, linked logins, subject history, dues with lines, payments with allocations and invoice numbers, UPI claims, attendance, notices received (with read time) |
+| `POST /students/{id}/anonymize` | `{confirm: true}`. LEFT students only (409 `STUDENT_NOT_LEFT`, `ALREADY_ANONYMIZED`). Name → `Former student #<id>`, parent → `Former parent`, phones/address/DOB removed, intake payload wiped. Family login: switched off and scrubbed (phone replaced, sessions revoked, push subscriptions and inbox deleted) unless a sibling still uses it, in which case only the link goes. Dues, payments, invoices and attendance stay; invoice PDFs are re-rendered. Audited without personal data |
+
+## Security headers (M7)
+
+Every API response carries `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'…`
+(except the non-production `/api/docs`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, and
+`Cache-Control: no-store` unless the route sets its own. Production adds HSTS. CORS allows only
+`CORS_ORIGINS` (with credentials). The web app's own CSP is in `frontend/vercel.json`.
