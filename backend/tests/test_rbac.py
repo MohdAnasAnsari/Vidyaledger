@@ -41,6 +41,13 @@ def test_every_route_is_in_the_rbac_matrix() -> None:
 @pytest.mark.parametrize("rule", RULES, ids=lambda r: f"{r.method} {r.path}")
 def test_role_gate(rule: Rule, client: TestClient, db: Session) -> None:
     cast = make_school_set(db)
+    if rule.flags:
+        switched = client.patch(
+            "/api/v1/feature-flags",
+            json={"flags": dict.fromkeys(rule.flags, True)},
+            headers=cast.headers(Role.HEADMASTER),
+        )
+        assert switched.status_code == 200, switched.text
     for role in Role:
         response = client.request(
             rule.method, _concrete(rule.path), json=rule.json, headers=cast.headers(role)

@@ -105,6 +105,7 @@ def require_roles(*roles: Role) -> Callable[[CurrentUser], CurrentUser]:
 HeadmasterUser = Annotated[CurrentUser, Depends(require_roles(Role.HEADMASTER))]
 StaffUser = Annotated[CurrentUser, Depends(require_roles(Role.TEACHER, Role.HEADMASTER))]
 TeacherOnlyUser = Annotated[CurrentUser, Depends(require_roles(Role.TEACHER))]
+FamilyUser = Annotated[CurrentUser, Depends(require_roles(Role.STUDENT))]
 
 
 def require_feature(key: str) -> Callable[[DbSession, CurrentUser], None]:

@@ -17,8 +17,11 @@ from app.modules.jobs import router as jobs_router
 from app.modules.notices import router as notices_router
 from app.modules.notifications import router as notifications_router
 from app.modules.payments import router as payments_router
+from app.modules.payroll import router as payroll_router
+from app.modules.reports import router as reports_router
 from app.modules.schools import router as schools_router
 from app.modules.students import router as students_router
+from app.modules.upi import router as upi_router
 from app.modules.users import router as users_router
 
 API_V1_PREFIX = "/api/v1"
@@ -45,6 +48,10 @@ def build_api_router() -> APIRouter:
     api.include_router(attendance_router.students_router)
     api.include_router(attendance_router.teachers_router)
     api.include_router(attendance_router.holidays_router)
+    api.include_router(payroll_router.router)
+    api.include_router(reports_router.router)
+    api.include_router(reports_router.exports_router)
+    api.include_router(upi_router.router)
     return api
 
 

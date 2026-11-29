@@ -180,6 +180,37 @@ def _summary(s: service.MonthSummary) -> SummaryOut:
 # ------------------------------------------------------------------ students
 
 
+class ClassTodayOut(BaseModel):
+    class_id: uuid.UUID
+    label: str
+    students: int
+    marked: int
+
+
+class TodayOut(BaseModel):
+    date: date
+    off_reason: str | None
+    classes: list[ClassTodayOut]
+
+
+@students_router.get("/today")
+def classes_today(user: StaffUser, session: DbSession) -> TodayOut:
+    reason, rows = service.classes_today(session, user)
+    return TodayOut(
+        date=clock.today_ist(),
+        off_reason=reason,
+        classes=[
+            ClassTodayOut(
+                class_id=r.school_class.id,
+                label=r.school_class.label,
+                students=r.students,
+                marked=r.marked,
+            )
+            for r in rows
+        ],
+    )
+
+
 @students_router.get("")
 def class_roster(
     class_id: uuid.UUID,

@@ -515,3 +515,15 @@ def reset_teacher_password(
     )
     session.commit()
     return teacher, temporary
+
+
+def full_names(session: Session, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """id -> full name for display ("recorded by", "added by") in one query."""
+    if not user_ids:
+        return {}
+    return {
+        uid: name
+        for uid, name in session.execute(
+            select(User.id, User.full_name).where(User.id.in_(user_ids))
+        )
+    }

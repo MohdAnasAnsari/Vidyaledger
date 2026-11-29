@@ -21,6 +21,8 @@ class Rule:
     path: str
     allowed: frozenset[str]
     json: dict[str, Any] | None = field(default=None)
+    # Feature flags to switch on first (for flags that default to off).
+    flags: tuple[str, ...] = ()
 
 
 # Endpoints with no user auth (or a different auth scheme), covered by their own tests.
@@ -129,4 +131,35 @@ RULES: list[Rule] = [
     Rule("GET", "/api/v1/holidays", ALL),
     Rule("POST", "/api/v1/holidays", HM, {}),
     Rule("DELETE", "/api/v1/holidays/{holiday_id}", HM),
+    Rule("GET", "/api/v1/attendance/students/today", STAFF),
+    # ---- payroll, reports, exports, UPI (M6)
+    Rule("GET", "/api/v1/teacher-payments", STAFF),  # teachers: own only
+    Rule("POST", "/api/v1/teacher-payments", HM, {}),
+    Rule("GET", "/api/v1/teacher-payments/{payment_id}", STAFF),
+    Rule("POST", "/api/v1/teacher-payments/{payment_id}/void", HM, {"reason": "test"}),
+    Rule("GET", "/api/v1/reports/dashboard", HM),
+    Rule("GET", "/api/v1/reports/class-fees", STAFF),
+    Rule("GET", "/api/v1/reports/defaulters", STAFF),
+    Rule("GET", "/api/v1/exports/defaulters.csv", HM),
+    Rule("GET", "/api/v1/exports/students.csv", HM),
+    Rule("GET", "/api/v1/exports/payments.csv", HM),
+    Rule("GET", "/api/v1/exports/attendance.csv", HM),
+    Rule("GET", "/api/v1/students/{student_id}/upi-intent", ALL, flags=("upi_pay_link",)),
+    Rule(
+        "POST",
+        "/api/v1/students/{student_id}/payment-claims",
+        frozenset({S}),
+        {},
+        flags=("upi_pay_link",),
+    ),
+    Rule("GET", "/api/v1/students/{student_id}/payment-claims", ALL, flags=("upi_pay_link",)),
+    Rule("GET", "/api/v1/payment-claims", HM, flags=("upi_pay_link",)),
+    Rule("POST", "/api/v1/payment-claims/{claim_id}/approve", HM, {}, flags=("upi_pay_link",)),
+    Rule(
+        "POST",
+        "/api/v1/payment-claims/{claim_id}/reject",
+        HM,
+        {"reason": "test"},
+        flags=("upi_pay_link",),
+    ),
 ]

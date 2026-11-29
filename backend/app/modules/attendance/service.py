@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -125,6 +125,36 @@ def roster(session: Session, user: CurrentUser, class_id: uuid.UUID, day: date) 
         editable=can_edit_date(user, settings, day),
         entries=[RosterEntry(s, existing.get(s.id)) for s in students],
     )
+
+
+@dataclass
+class ClassToday:
+    school_class: SchoolClass
+    students: int
+    marked: int
+
+
+def classes_today(session: Session, user: CurrentUser) -> tuple[str | None, list[ClassToday]]:
+    """Home screen: each of my classes (HM: all) with how many students are marked today."""
+    today = clock.today_ist()
+    only = (
+        academics_service.teacher_class_ids(session, user.id) if user.role is Role.TEACHER else None
+    )
+    classes = academics_service.list_classes(session, session_id=None, only_ids=only)
+    ids = [c.id for c in classes]
+    on_roll = academics_service.count_students_by_class(session, ids)
+    marked = {
+        class_id: int(n)
+        for class_id, n in session.execute(
+            select(StudentAttendance.class_id, func.count())
+            .where(StudentAttendance.date == today, StudentAttendance.class_id.in_(ids))
+            .group_by(StudentAttendance.class_id)
+        ).tuples()
+    }
+    reason = off_reason(
+        schools_service.get_settings(session), holidays_between(session, today, today), today
+    )
+    return reason, [ClassToday(c, on_roll.get(c.id, 0), marked.get(c.id, 0)) for c in classes]
 
 
 @dataclass
@@ -288,37 +318,50 @@ def _tally(summary: MonthSummary, status: AttendanceStatus | None) -> None:
 
 
 def student_month(session: Session, student: Student, month: date) -> StudentMonth:
+    return students_months(session, [student], month)[0]
+
+
+def students_months(session: Session, students: list[Student], month: date) -> list[StudentMonth]:
     """Working days = days in the month (until today) on which the student was enrolled,
-    minus holidays/weekly offs, plus off days the HM explicitly marked (ATT-05)."""
+    minus holidays/weekly offs, plus off days the HM explicitly marked (ATT-05).
+    One query for all students' marks (class register export)."""
     settings = schools_service.get_settings(session)
     start, end = month_bounds(month)
     holidays = holidays_between(session, start, end)
-    marks = {
-        a.date: a.status
-        for a in session.scalars(
-            select(StudentAttendance).where(
-                StudentAttendance.student_id == student.id,
+    marks: dict[uuid.UUID, dict[date, AttendanceStatus]] = {s.id: {} for s in students}
+    if students:
+        for student_id, day, status in session.execute(
+            select(
+                StudentAttendance.student_id, StudentAttendance.date, StudentAttendance.status
+            ).where(
+                StudentAttendance.student_id.in_(list(marks)),
                 StudentAttendance.date >= start,
                 StudentAttendance.date <= end,
             )
-        )
-    }
+        ):
+            marks[student_id][day] = status
     today = clock.today_ist()
-    result = StudentMonth(student=student, month=month)
+    offs: dict[date, str | None] = {}
     day = start
     while day <= end:
-        enrolled = student.join_date <= day and (
-            student.leave_date is None or day <= student.leave_date
-        )
-        in_range = enrolled and day <= today
-        off = off_reason(settings, holidays, day)
-        status = marks.get(day)
-        result.days.append(DayCell(day, status if in_range else None, off, in_range))
-        if in_range and (off is None or status is not None):
-            result.summary.working_days += 1
-            _tally(result.summary, status)
+        offs[day] = off_reason(settings, holidays, day)
         day += timedelta(days=1)
-    return result
+    results: list[StudentMonth] = []
+    for student in students:
+        result = StudentMonth(student=student, month=month)
+        own = marks[student.id]
+        for day, off in offs.items():
+            enrolled = student.join_date <= day and (
+                student.leave_date is None or day <= student.leave_date
+            )
+            in_range = enrolled and day <= today
+            status = own.get(day)
+            result.days.append(DayCell(day, status if in_range else None, off, in_range))
+            if in_range and (off is None or status is not None):
+                result.summary.working_days += 1
+                _tally(result.summary, status)
+        results.append(result)
+    return results
 
 
 def report_context(session: Session, data: StudentMonth) -> dict[str, object]:

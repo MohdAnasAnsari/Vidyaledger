@@ -31,7 +31,7 @@ from app.modules.academics.models import (
     TeacherClassAssignment,
 )
 from app.modules.fees.models import FeeItem, FeeScope
-from app.modules.schools.models import School, SchoolSettingsRow
+from app.modules.schools.models import FeatureFlag, School, SchoolSettingsRow
 from app.modules.schools.schemas import SchoolSettingsData
 from app.modules.schools.service import create_school_records, current_session
 from app.modules.students.models import Student, StudentSource
@@ -96,6 +96,16 @@ def main() -> int:
             )
             if row is not None and row.settings.get("weekly_off_days"):
                 row.settings = {**row.settings, "weekly_off_days": []}
+            # Off by default for real schools; the E2E school tests the UPI claim flow.
+            upi = session.scalar(
+                select(FeatureFlag).where(
+                    FeatureFlag.school_id == school.id, FeatureFlag.key == "upi_pay_link"
+                )
+            )
+            if upi is None:
+                session.add(FeatureFlag(school_id=school.id, key="upi_pay_link", enabled=True))
+            else:
+                upi.enabled = True
             session.commit()
         _seed_academics(session, school)
     finally:

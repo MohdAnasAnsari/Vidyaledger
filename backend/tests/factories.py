@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -213,8 +214,6 @@ def make_fee_item(
 
 def parent_headers(db: Session, created: CreatedStudent) -> dict[str, str]:
     """Headers for the family login of `created`, with the first-login change done."""
-    from sqlalchemy import select
-
     login = db.scalar(
         select(User).where(User.phone == created.login_phone, User.role == Role.STUDENT)
     )
