@@ -71,7 +71,7 @@ export function configureSessionHandlers(handlers: {
   onTokenRefreshed = handlers.onTokenRefreshed;
 }
 
-type Query = Record<string, string | number | boolean | null | undefined>;
+export type Query = Record<string, string | number | boolean | null | undefined>;
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

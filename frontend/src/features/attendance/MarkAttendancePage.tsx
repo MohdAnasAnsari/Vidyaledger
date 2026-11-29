@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useToast } from '../../components/toast';
 import {
   Button,
@@ -26,7 +27,8 @@ export function MarkAttendancePage() {
   const me = useMe();
   const isHM = me.role === 'HEADMASTER';
   const classes = useClasses({ mine: !isHM });
-  const [classId, setClassId] = useState('');
+  const [params] = useSearchParams();
+  const [classId, setClassId] = useState(params.get('class') ?? '');
   const [day, setDay] = useState(todayIST());
   const effectiveClass = classId || classes.data?.[0]?.id || '';
 

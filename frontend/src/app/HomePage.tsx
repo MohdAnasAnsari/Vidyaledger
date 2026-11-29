@@ -4,6 +4,8 @@ import { Card } from '../components/ui';
 import { Icon, type IconName } from '../components/icons';
 import { useAuth, useMe } from '../features/auth/useAuth';
 import { CheckInCard } from '../features/attendance/TeacherAttendance';
+import { TodayClassesCard } from '../features/attendance/TodayClassesCard';
+import { HmDashboard } from '../features/reports/HmDashboard';
 import { InstallAppCard } from '../features/notifications/InstallAppCard';
 
 interface QuickLink {
@@ -90,6 +92,8 @@ export function HomePage() {
       {me.role === 'STUDENT' && <ChildCard />}
       <InstallAppCard />
       {me.role === 'TEACHER' && <CheckInCard />}
+      {me.role === 'TEACHER' && <TodayClassesCard />}
+      {me.role === 'HEADMASTER' && <HmDashboard />}
       {me.role === 'TEACHER' && <QuickLinks links={STAFF_LINKS} />}
       {me.role === 'HEADMASTER' && <QuickLinks links={HM_LINKS} />}
     </section>

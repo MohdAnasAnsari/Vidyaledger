@@ -7,8 +7,9 @@ import { useToast } from '../../components/toast';
 import { Button, ErrorBanner, Notice, PageHeader, Skeleton } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
 import { formatMonth } from '../../lib/format';
-import { useAuth, useMe } from '../auth/useAuth';
+import { useAuth, useFeature, useMe } from '../auth/useAuth';
 import { useStudent } from '../students/api';
+import { PayViaUpi } from '../upi/PayViaUpi';
 import { useLedger, usePayments, type Due, type Payment } from './api';
 import { LedgerSummary, MonthList, PaymentList } from './LedgerView';
 import { OverrideDialog, RecordPaymentDialog, VoidDialog } from './PaymentDialogs';
@@ -21,6 +22,7 @@ function FeesBody({ studentId, studentName }: { studentId: string; studentName: 
   const ledger = useLedger(studentId);
   const payments = usePayments(studentId);
   const isHM = me.role === 'HEADMASTER';
+  const upiOn = useFeature('upi_pay_link');
   const [paying, setPaying] = useState(false);
   const [adjusting, setAdjusting] = useState<Due | null>(null);
   const [voiding, setVoiding] = useState<Payment | null>(null);
@@ -67,6 +69,9 @@ function FeesBody({ studentId, studentName }: { studentId: string; studentName: 
             {t('fees.generateFromJoin')}
           </Button>
         </Notice>
+      )}
+      {upiOn && me.role === 'STUDENT' && (
+        <PayViaUpi studentId={studentId} outstanding={outstanding} />
       )}
       <Tabs.Root defaultValue="months">
         <Tabs.List className="mb-3 grid grid-cols-2 rounded-xl bg-slate-200 p-1">

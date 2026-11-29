@@ -4,7 +4,7 @@ import { ACCOUNTS, login, logout, randomMobile } from './helpers';
 test('headmaster logs in, sees the role home, and logs out', async ({ page }) => {
   await login(page, 'headmaster');
   await expect(page.getByText('Headmaster', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Teachers' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Teachers', exact: true })).toBeVisible();
   await logout(page);
 });
 
@@ -24,7 +24,7 @@ test('wrong PIN shows a clear message', async ({ page }) => {
 test('HM adds a teacher who must set a new password at first login', async ({ page }) => {
   const phone = randomMobile();
   await login(page, 'headmaster');
-  await page.getByRole('link', { name: 'Teachers' }).click();
+  await page.getByRole('link', { name: 'Teachers', exact: true }).click();
   await page.getByRole('button', { name: 'Add teacher' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Full name').fill('Playwright Teacher');

@@ -8,6 +8,11 @@ import { NewNoticePage } from '../features/notices/NewNoticePage';
 import { NoticeDetailPage } from '../features/notices/NoticeDetailPage';
 import { NoticesPage } from '../features/notices/NoticesPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
+import { MyPaymentsPage, TeacherPaymentsPage } from '../features/payroll/PayrollPages';
+import { ClassFeesPage } from '../features/reports/ClassFeesView';
+import { DefaultersPage } from '../features/reports/DefaultersPage';
+import { ExportsPage } from '../features/reports/ExportsPage';
+import { ClaimsPage } from '../features/upi/ClaimsPage';
 import { FeeSetupPage } from '../features/fees/FeeSetupPage';
 import { FeesHomePage } from '../features/fees/FeesHomePage';
 import { StudentFeesPage } from '../features/fees/StudentFeesPage';
@@ -56,11 +61,16 @@ export const router = createBrowserRouter([
               { path: '/intake', element: <IntakeQueuePage /> },
               { path: '/notices/new', element: <NewNoticePage /> },
               { path: '/intake/:id', element: <IntakeReviewPage /> },
+              { path: '/class-fees', element: <ClassFeesPage /> },
+              { path: '/defaulters', element: <DefaultersPage /> },
             ],
           },
           {
             element: <RequireRole roles={['TEACHER']} />,
-            children: [{ path: '/attendance/mine', element: <MyAttendancePage /> }],
+            children: [
+              { path: '/attendance/mine', element: <MyAttendancePage /> },
+              { path: '/my-payments', element: <MyPaymentsPage /> },
+            ],
           },
           {
             element: <RequireRole roles={['STUDENT', 'HEADMASTER']} />,
@@ -74,6 +84,9 @@ export const router = createBrowserRouter([
               { path: '/teachers', element: <TeachersPage /> },
               { path: '/attendance/teachers', element: <TeacherAttendancePage /> },
               { path: '/holidays', element: <HolidaysPage /> },
+              { path: '/teacher-payments', element: <TeacherPaymentsPage /> },
+              { path: '/payment-claims', element: <ClaimsPage /> },
+              { path: '/exports', element: <ExportsPage /> },
               { path: '/settings', element: <SettingsPage /> },
               { path: '/audit-log', element: <AuditLogPage /> },
             ],
