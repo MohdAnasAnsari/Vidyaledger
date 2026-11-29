@@ -39,8 +39,18 @@ def test_cors_origins_accept_comma_separated_env(monkeypatch: pytest.MonkeyPatch
     assert Settings().cors_origins == ["https://a.example", "https://b.example"]
 
 
+PROD_SECRETS = {"jwt_secret": "j" * 40, "job_token": "k" * 40}
+
+
+def test_production_refuses_default_secrets() -> None:
+    with pytest.raises(ValueError, match="JWT_SECRET"):
+        Settings(app_env="production")
+    with pytest.raises(ValueError, match="JOB_TOKEN"):
+        Settings(app_env="production", jwt_secret="j" * 40)
+
+
 def test_openapi_docs_are_disabled_in_production() -> None:
-    with TestClient(create_app(Settings(app_env="production"))) as client:
+    with TestClient(create_app(Settings(app_env="production", **PROD_SECRETS))) as client:
         assert client.get("/api/docs").status_code == 404
         assert client.get("/api/openapi.json").status_code == 404
 
