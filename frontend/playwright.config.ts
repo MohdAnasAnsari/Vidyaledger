@@ -31,6 +31,12 @@ export default defineConfig({
     { name: 'chromium-360', use: { ...mobileChromium, viewport: { width: 360, height: 800 } } },
     { name: 'webkit-390', use: { ...devices['iPhone 13'] } },
     { name: 'webkit-360', use: { ...devices['iPhone 13'], viewport: { width: 360, height: 800 } } },
+    // Laptop (PLT-03): layout checks only; the role flows above already cover behaviour.
+    {
+      name: 'chromium-laptop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
+      testMatch: /(smoke|layout)\.spec\.ts/,
+    },
   ],
   webServer: {
     command: 'npm run build && npm run preview',

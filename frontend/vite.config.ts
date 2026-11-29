@@ -1,9 +1,22 @@
+import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const BRAND = '#4338ca';
+
+/** Security headers (CSP etc.) live in vercel.json; `vite preview` (E2E) serves the same ones. */
+function productionHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const all = config.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  // HSTS on plain-http localhost would only confuse the browser.
+  return Object.fromEntries(
+    all.filter((h) => h.key !== 'Strict-Transport-Security').map((h) => [h.key, h.value]),
+  );
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -63,6 +76,7 @@ export default defineConfig(({ mode }) => {
       port: 4173,
       strictPort: true,
       proxy: apiProxy,
+      headers: productionHeaders(),
     },
   };
 });
