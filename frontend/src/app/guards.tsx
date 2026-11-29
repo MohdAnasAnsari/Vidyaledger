@@ -59,7 +59,7 @@ export function RequireRole({ roles }: { roles: Role[] }) {
 export function RedirectIfAuthenticated() {
   const { status, me } = useAuth();
   if (status === 'loading') return <Splash />;
-  if (status === 'authenticated' && me) {
+  if ((status === 'authenticated' || status === 'offline') && me) {
     return <Navigate to={me.must_change_secret ? '/change-secret' : '/'} replace />;
   }
   return <Outlet />;

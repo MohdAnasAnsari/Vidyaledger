@@ -8,6 +8,7 @@ import {
   setAccessToken,
 } from '../../lib/api';
 import { AuthContext, type AuthContextValue, type Status } from './authContext';
+import { clearOffline, loadMe, saveMe } from '../../lib/offlineCache';
 import { disablePush } from '../../lib/push';
 import type { ChooseSchoolResponse, Me, TokenResponse } from './types';
 
@@ -39,7 +40,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(null);
     setStatus('anonymous');
     queryClient.clear();
+    clearOffline();
   }, [queryClient]);
+
+  // Keep the signed-in user for offline start-ups (cleared on logout / lost session).
+  useEffect(() => {
+    if (status === 'authenticated' && me) saveMe(me);
+  }, [status, me]);
+
+  // Back online after an offline start-up: resume the real session.
+  useEffect(() => {
+    if (status !== 'offline') return;
+    const resume = () => {
+      setStatus('loading');
+      setBootAttempt((n) => n + 1);
+    };
+    window.addEventListener('online', resume);
+    return () => window.removeEventListener('online', resume);
+  }, [status]);
 
   useEffect(() => {
     configureSessionHandlers({
@@ -54,14 +72,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const offlineStart = (): boolean => {
+      const saved = navigator.onLine ? null : loadMe();
+      if (!saved) return false;
+      setMe(saved);
+      setStatus('offline');
+      return true;
+    };
     const attempt = async (tries: number) => {
+      if (offlineStart()) return;
       try {
         const ok = await refreshSession();
         if (cancelled) return;
         if (!ok) setStatus('anonymous');
         else setStatus('authenticated');
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled || offlineStart()) return;
         if (error instanceof ApiError && error.isWaking && tries < 12) {
           setStatus('waking');
           timer = setTimeout(() => void attempt(tries + 1), Math.min(2000 * 2 ** tries, 10_000));

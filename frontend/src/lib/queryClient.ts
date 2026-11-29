@@ -1,10 +1,13 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
+import { OFFLINE_MAX_AGE } from './offlineCache';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
+      // Kept as long as the offline copy may be shown (see offlineCache.ts).
+      gcTime: OFFLINE_MAX_AGE,
       staleTime: 15_000,
       // Retry only while the server is waking up (Render cold start), never on 4xx.
       retry: (failureCount, error) =>

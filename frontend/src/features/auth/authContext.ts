@@ -1,7 +1,8 @@
 import { createContext } from 'react';
 import type { LoginKind, Me, SchoolBrief } from './types';
 
-export type Status = 'loading' | 'waking' | 'anonymous' | 'authenticated';
+/** 'offline': no network at start-up; the last signed-in user's saved data is shown read-only. */
+export type Status = 'loading' | 'waking' | 'anonymous' | 'authenticated' | 'offline';
 
 export interface AuthContextValue {
   status: Status;
