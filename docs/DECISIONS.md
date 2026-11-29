@@ -118,14 +118,82 @@ replaced with the real Render service URL in M7. *(M0, 2026-11-29, Claude)*
 
 **D-022: Render region is Singapore.** It is the closest Render region to India. *(M0, 2026-11-29, Claude)*
 
-## Open questions (brief §15): ask before the milestone
+## Owner answers to brief §15 (asked 2026-11-29, before M1)
 
-| # | Question | Needed by | Status |
-|---|---|---|---|
-| 1 | Invoice paper size: A4 or A5? | M3 | open |
-| 2 | Zero-amount months: create a ₹0 PAID due, or skip? | M3 | open (a proposal will come with M3) |
-| 3 | Roll numbers: auto-assigned at approval or entered by staff? Reset every session? | M2 | open |
-| 4 | Should students who join a class later see older notices of that class? | M4 | open |
-| 5 | Teacher attendance: does "not marked" become ABSENT after HM review, or stay "not marked"? | M5 | open |
-| 6 | Fixed monthly salary per teacher (to show "pending salary"), or payment records only? | M6 | open |
-| 7 | First school's branding: name, logo, address, receipt prefix, UPI VPA | M3/M6 | open |
+**D-026: Invoice paper size is A5.** It is half of A4, so two invoices print on one sheet. *(owner)*
+**D-027: A month with ₹0 due gets a ₹0 `PAID` row.** The ledger never has gaps. *(owner)*
+**D-028: Roll numbers are auto-assigned and editable, per session.** At approval the next free number in
+the class is filled in, staff can change it, and numbering restarts each academic session. *(owner)*
+**D-029: Late joiners don't see older notices.** Recipients are fixed when a post is sent, as the brief
+says. *(owner)*
+**D-030: A day with no teacher attendance stays "Not marked".** It is not auto-ABSENT, and the HM decides
+what it should be. *(owner)*
+**D-031: Payroll keeps payment records only.** There is no fixed salary and no "pending salary" in the MVP.
+*(owner)*
+**D-032: The first school uses placeholder branding.** It shows as "Demo Public School" with prefix DPS.
+The HM edits it in Settings, or the values are passed to `create_school.py`. *(owner)*
+
+## M1: core, auth, RBAC, audit
+
+**D-033: Tenant scoping is automatic at the session level.** A `do_orm_execute` hook adds
+`with_loader_criteria(TenantScoped, school_id == tenant)` to every ORM SELECT, UPDATE and DELETE that
+touches a tenant table. Tenant tables are detected anywhere in the statement, subqueries included, via
+`find_tables`. If no scope is set the hook raises `TenantScopeError`. A `before_flush` hook fills in or
+checks `school_id` on writes. Cross-school code opts out explicitly with `system_scope()`. Regression
+test: a pagination count once leaked other schools' totals (`test_counts_and_subqueries_are_scoped_too`).
+Raw SQL on tenant tables must add its own `school_id` filter. *(M1, Claude)*
+
+**D-034: Enums are VARCHAR + CHECK, not native PG enums.** Adding a value later is a constraint change,
+not an `ALTER TYPE`. *(M1, Claude)*
+
+**D-035: `created_by`/`updated_by` are plain UUID columns without FKs.** They record who acted, and the
+audit log is the authoritative trail. FK constraints there would only add write overhead and deletion
+ordering problems. *(M1, Claude)*
+
+**D-036: The `/auth/*` rate limit is an in-memory sliding window,** 30/min per IP and path, in place of
+slowapi. One Render process makes in-memory storage enough, and it avoids compatibility risk with
+Starlette 1.x. Per-(school, phone) lockout is the main defence. docker compose raises the limit to
+600/min so parallel E2E logins don't trip it. *(M1, Claude)*
+
+**D-037: Refresh tokens rotate and carry a family id.** Presenting an already-rotated token revokes the
+whole family (theft), except within 10 s of the rotation when a replacement exists. That case returns
+`REFRESH_RACE` (two tabs refreshing together) and the client retries once. *(M1, Claude)*
+
+**D-038: Login asks "Student / Parent" or "Teacher / Headmaster" first** (`kind`). This picks the PIN
+keypad or the password field and narrows which accounts are checked. If the same phone and secret
+match in several schools, the response asks the user to choose a school. *(M1, Claude)*
+
+**D-039: Locked accounts get HTTP 423 `ACCOUNT_LOCKED`.** A wrong *current* secret on change-secret gets
+422 `CURRENT_SECRET_WRONG`. 401 is reserved for "your session is invalid", which the client answers by
+refreshing or logging out. *(M1, Claude)*
+
+**D-040: The refresh cookie is `vl_refresh`:** httpOnly, SameSite=Lax, `Path=/api/v1/auth`, and Secure
+in production (`COOKIE_SECURE` can override). The access token lives in JS memory only. The selected
+child for sibling logins lives in `sessionStorage`. *(M1, Claude)*
+
+**D-041: Tests build the schema with Alembic once per run and TRUNCATE every table after each test.**
+This tests the migrations too. The suite refuses to run unless the database name ends in `_test`, so it
+can never wipe dev data. *(M1, Claude)*
+
+**D-042: RBAC coverage is read from the OpenAPI schema.** FastAPI 0.165 no longer flattens included
+routers into `app.routes`, so `test_every_route_is_in_the_rbac_matrix` reads `app.openapi()["paths"]`.
+*(M1, Claude)*
+
+**D-043: Audit log append-only is enforced by a DB trigger** that rejects UPDATE/DELETE on `audit_logs`.
+TRUNCATE in tests is unaffected. *(M1, Claude)*
+
+**D-044: Frontend lint relaxes three strict rules for idiomatic React:** `no-confusing-void-expression`
+is off, `no-misused-promises` has `attributes: false`, and `prefer-nullish-coalescing` ignores strings.
+*(M1, Claude)*
+
+**D-045: E2E uses `scripts/seed_e2e.py`.** It is idempotent, refuses to run in production, and creates
+school E2E with known accounts. Playwright's `globalSetup` runs it via
+`docker compose exec -T api …`. *(M1, Claude)*
+
+**D-046: The secrets scan runs gitleaks v8.30.1 from its Docker image** over the full git history in
+CI. Its two allowlist entries (the temp-password alphabet, and env var *names* in `render.yaml`) are in
+`.gitleaks.toml`. *(M1, Claude)*
+
+**D-047: Unhandled exceptions are caught in the request-context middleware.** Starlette's outermost 500
+handler runs after the request context is gone, so catching earlier means the 500 body still carries
+the request id. Stack traces are never returned. *(M1, Claude)*

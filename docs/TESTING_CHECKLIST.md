@@ -17,7 +17,7 @@ from that spreadsheet, so the wording matches it exactly.
 | Milestone | Rows | Delivered |
 |---|---|---|
 | M0 Scaffold | PLT-01 | ✅ 2026-11-29. PLT-01 needs the owner's phone test (see DEPLOYMENT.md › "Install the PWA on an Android phone") |
-| M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | — |
+| M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | ✅ 2026-11-29 (AUTH-08/09 finish with the M3 endpoints) |
 | M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | — |
 | M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | — |
 | M4 Notifications + notices | NOT-*, PLT-02 | — |
@@ -39,16 +39,16 @@ from that spreadsheet, so the wording matches it exactly.
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| AUTH-01 | M1 | Student login with mobile + 6-digit PIN | Logs in; wrong PIN rejected with clear message | P0 | Auto | All | — | Not started |
-| AUTH-02 | M1 | First login forces PIN/password change | Cannot use app until secret changed | P0 | Auto | All | — | Not started |
-| AUTH-03 | M1 | 5 wrong attempts on same phone | Account locked 15 min; correct secret also refused during lock | P0 | Auto | API | — | Not started |
+| AUTH-01 | M1 | Student login with mobile + 6-digit PIN | Logs in; wrong PIN rejected with clear message | P0 | Auto | All | `backend/tests/test_auth.py` › *test_student_logs_in_with_mobile_and_pin*, *test_wrong_pin_is_rejected_with_clear_message*; `frontend/e2e/auth.spec.ts` › *student logs in with mobile + PIN*, *wrong PIN shows a clear message* | Pass |
+| AUTH-02 | M1 | First login forces PIN/password change | Cannot use app until secret changed | P0 | Auto | All | `test_auth.py` › *test_first_login_forces_secret_change*, *test_student_new_pin_rules*; `auth.spec.ts` › *HM adds a teacher who must set a new password at first login* | Pass |
+| AUTH-03 | M1 | 5 wrong attempts on same phone | Account locked 15 min; correct secret also refused during lock | P0 | Auto | API | `test_auth.py` › *test_five_wrong_attempts_lock_the_phone_for_15_minutes*, *test_successful_login_resets_failure_count*, *test_auth_endpoints_are_rate_limited_per_ip* | Pass |
 | AUTH-04 | M2 | Two siblings share one father mobile | After login a student picker shows both; data switches correctly | P0 | Auto+Manual | All | — | Not started |
-| AUTH-05 | M1 | Teacher/HM password login | Logs in; role-specific home screen | P0 | Auto | All | — | Not started |
-| AUTH-06 | M1 | Access token expiry + refresh | Session continues silently; reused refresh token revokes session | P1 | Auto | API | — | Not started |
-| AUTH-07 | M1 | HM deactivates a teacher | Teacher's next request returns 401; cannot log in | P0 | Auto | API | — | Not started |
-| AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | — | Not started |
-| AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | — | Not started |
-| AUTH-10 | M1 | User of school X requests a school Y record | 404 | P0 | Auto | API | — | Not started |
+| AUTH-05 | M1 | Teacher/HM password login | Logs in; role-specific home screen | P0 | Auto | All | `test_auth.py` › *test_teacher_and_headmaster_log_in_with_password*; `auth.spec.ts` › *headmaster logs in, sees the role home, and logs out*, *seeded teacher sees no headmaster tools* | Pass |
+| AUTH-06 | M1 | Access token expiry + refresh | Session continues silently; reused refresh token revokes session | P1 | Auto | API | `test_auth.py` › *test_expired_access_token_is_rejected*, *test_refresh_rotates_the_token_and_session_continues*, *test_reused_refresh_token_revokes_the_whole_family* | Pass |
+| AUTH-07 | M1 | HM deactivates a teacher | Teacher's next request returns 401; cannot log in | P0 | Auto | API | `test_auth.py` › *test_deactivated_teacher_is_locked_out_immediately* | Pass |
+| AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | IDOR harness in place (M1): `test_tenancy.py`, `test_teachers.py` › *test_other_school_teacher_is_invisible*. The dues-specific test lands with the dues API (M3). | In progress |
+| AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | RBAC matrix in place (M1): `test_rbac.py` fails if any endpoint is missing a rule. The record-payment rule lands with the payments API (M3). | In progress |
+| AUTH-10 | M1 | User of school X requests a school Y record | 404 | P0 | Auto | API | `test_tenancy.py` (all 5 tests), `test_teachers.py` › *test_other_school_teacher_is_invisible*, `test_school_config.py` › *test_sessions_are_per_school*, `test_audit_and_errors.py` › *test_audit_viewer_is_scoped_to_the_school* | Pass |
 | AUTH-11 | M2 | Teacher/HM resets a student PIN | New one-time PIN works; old PIN fails; audit row created | P1 | Auto | All | — | Not started |
 
 ### Google Form intake
@@ -151,8 +151,8 @@ from that spreadsheet, so the wording matches it exactly.
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
 | SEC-01 | M7 | SQL injection strings in search/filters | No error leak; no data change | P0 | Auto | API | — | Not started |
-| SEC-02 | M1 | Secrets scan of repo | No keys/passwords committed | P0 | Auto | Repo | — | Not started |
-| SEC-03 | M1 | Audit log for create/update/delete/void | Actor, before/after, time recorded | P0 | Auto | API | — | Not started |
+| SEC-02 | M1 | Secrets scan of repo | No keys/passwords committed | P0 | Auto | Repo | CI job `secrets`: gitleaks v8.30.1 over full git history with `.gitleaks.toml` | Pass |
+| SEC-03 | M1 | Audit log for create/update/delete/void | Actor, before/after, time recorded | P0 | Auto | API | `test_audit_and_errors.py` › *test_audit_rows_record_actor_before_after_and_time*, *test_audit_log_is_append_only_in_the_database*; `test_teachers.py` › *test_hm_creates_teacher_who_must_change_password*; `test_school_config.py` › *test_hm_reads_and_updates_settings_with_audit* | Pass |
 | SEC-04 | M7 | Security headers + CORS | CSP, HSTS present; other origins blocked | P1 | Auto | API | — | Not started |
 | SEC-05 | M7 | Logs contain no full phone numbers | Phones masked | P1 | Manual | Logs | — | Not started |
 

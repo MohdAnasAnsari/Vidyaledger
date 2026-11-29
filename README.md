@@ -13,8 +13,8 @@ Storage. Everything runs on free tiers.
 
 | Milestone | Scope | State |
 |---|---|---|
-| M0 | Scaffold: compose, Makefile, CI, `/health`, PWA shell, deploy configs, docs | ✅ awaiting review |
-| M1 | Tenancy, schools, users, auth (PIN/password), RBAC, audit log | — |
+| M0 | Scaffold: compose, Makefile, CI, `/health`, PWA shell, deploy configs, docs | ✅ |
+| M1 | Tenancy, schools, users, auth (PIN/password), RBAC, audit log | ✅ |
 | M2 | Academics, students, Google Form intake | — |
 | M3 | Fees, dues job, payments, invoices (PDF) | — |
 | M4 | Notifications, web push, notices/files | — |
