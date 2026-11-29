@@ -5,8 +5,9 @@
 Creates (or resets) school E2E with known accounts:
     Headmaster  9000000001 / E2e-Head-pass1
     Teacher     9000000002 / E2e-Teach-pass1
-    Student     9000000003 / PIN 246810
-Later milestones extend this with classes, students and fee items.
+    Student     9000000003 / PIN 246810  (parent of two children: siblings)
+plus class 6-A (Mathematics, English, Science) taught by the teacher, and intake secret
+E2E_INTAKE_SECRET for signing Google Form webhook calls in tests.
 """
 
 import sys
@@ -17,16 +18,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import select
 
 import app.models_registry  # noqa: F401
+from app.core import clock
+from app.core.audit import Actor
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.core.security import hash_secret
-from app.core.tenancy import system_scope
+from app.core.tenancy import set_tenant, system_scope
+from app.modules.academics.models import (
+    ClassSubject,
+    SchoolClass,
+    Subject,
+    TeacherClassAssignment,
+)
 from app.modules.schools.models import School
 from app.modules.schools.schemas import SchoolSettingsData
-from app.modules.schools.service import create_school_records
+from app.modules.schools.service import create_school_records, current_session
+from app.modules.students.models import Student, StudentSource
+from app.modules.students.schemas import StudentFields
+from app.modules.students.service import create_student
 from app.modules.users.models import Role, User
 
 E2E_CODE = "E2E"
+E2E_INTAKE_SECRET = "e2e-intake-secret-0123456789"  # noqa: S105 (test fixture)
+SUBJECTS = [("MATH", "Mathematics"), ("ENG", "English"), ("SCI", "Science")]
+CHILDREN = ["E2E Child", "E2E Sibling"]
 ACCOUNTS = [
     (Role.HEADMASTER, "9000000001", "E2E Headmaster", "E2e-Head-pass1"),
     (Role.TEACHER, "9000000002", "E2E Teacher", "E2e-Teach-pass1"),
@@ -69,11 +84,81 @@ def main() -> int:
                 user.failed_attempts = 0
                 user.locked_until = None
                 user.deleted_at = None
+            school.intake_secret = E2E_INTAKE_SECRET
             session.commit()
+        _seed_academics(session, school)
     finally:
         session.close()
     print("E2E fixtures ready (school E2E).")
     return 0
+
+
+def _seed_academics(session, school: School) -> None:  # type: ignore[no-untyped-def]
+    set_tenant(session, school.id)
+    subjects = []
+    for code, name in SUBJECTS:
+        subject = session.scalar(select(Subject).where(Subject.code == code))
+        if subject is None:
+            subject = Subject(school_id=school.id, code=code, name=name)
+            session.add(subject)
+            session.flush()
+        subjects.append(subject)
+    session_id = current_session(session).id
+    cls = session.scalar(
+        select(SchoolClass).where(
+            SchoolClass.session_id == session_id,
+            SchoolClass.name == "6",
+            SchoolClass.section == "A",
+        )
+    )
+    if cls is None:
+        cls = SchoolClass(school_id=school.id, session_id=session_id, name="6", section="A")
+        session.add(cls)
+        session.flush()
+    offered = set(
+        session.scalars(select(ClassSubject.subject_id).where(ClassSubject.class_id == cls.id))
+    )
+    for subject in subjects:
+        if subject.id not in offered:
+            session.add(ClassSubject(school_id=school.id, class_id=cls.id, subject_id=subject.id))
+    teacher = session.scalar(
+        select(User).where(User.phone == ACCOUNTS[1][1], User.role == Role.TEACHER)
+    )
+    if teacher and not session.scalar(
+        select(TeacherClassAssignment).where(
+            TeacherClassAssignment.teacher_user_id == teacher.id,
+            TeacherClassAssignment.class_id == cls.id,
+        )
+    ):
+        session.add(
+            TeacherClassAssignment(
+                school_id=school.id,
+                teacher_user_id=teacher.id,
+                class_id=cls.id,
+                is_class_teacher=True,
+            )
+        )
+    session.flush()
+    for name in CHILDREN:
+        exists = session.scalar(
+            select(Student).where(Student.full_name == name, Student.class_id == cls.id)
+        )
+        if exists is None:
+            create_student(
+                session,
+                Actor(None, "SYSTEM"),
+                StudentFields(
+                    full_name=name,
+                    father_name="E2E Parent",
+                    father_phone=ACCOUNTS[2][1],
+                    class_id=cls.id,
+                    subject_ids=[s.id for s in subjects[:2]],
+                    join_date=clock.month_start(clock.today_ist()),
+                ),
+                source=StudentSource.APP,
+                consent_at=clock.utcnow(),
+            )
+    session.commit()
 
 
 if __name__ == "__main__":

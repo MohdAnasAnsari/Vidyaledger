@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, status
+from pydantic import BaseModel
 
 from app.core.db import DbSession
 from app.modules.schools import service
@@ -14,6 +15,11 @@ from app.modules.schools.schemas import (
 from app.modules.users.deps import AuthUser, HeadmasterUser
 
 router = APIRouter(tags=["school"])
+
+
+class IntakeConfigOut(BaseModel):
+    webhook_path: str
+    secret: str
 
 
 def _settings_out(session: DbSession, school_id: uuid.UUID) -> SettingsOut:
@@ -66,4 +72,21 @@ def make_session_current(
 ) -> AcademicSessionOut:
     return AcademicSessionOut.model_validate(
         service.make_session_current(session, user.actor, session_id)
+    )
+
+
+@router.get("/settings/intake")
+def get_intake_config(user: HeadmasterUser, session: DbSession) -> IntakeConfigOut:
+    """What the HM pastes into the Google Apps Script (docs/DEPLOYMENT.md)."""
+    school = service.get_school(session, user.school_id)
+    return IntakeConfigOut(
+        webhook_path=f"/api/v1/intake/google-form/{school.code}", secret=school.intake_secret
+    )
+
+
+@router.post("/settings/intake/rotate")
+def rotate_intake_secret(user: HeadmasterUser, session: DbSession) -> IntakeConfigOut:
+    school = service.rotate_intake_secret(session, user.actor, user.school_id)
+    return IntakeConfigOut(
+        webhook_path=f"/api/v1/intake/google-form/{school.code}", secret=school.intake_secret
     )

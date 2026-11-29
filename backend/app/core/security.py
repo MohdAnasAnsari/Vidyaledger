@@ -16,6 +16,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import Unauthorized
 
 JWT_ALGORITHM = "HS256"
+_LEEWAY_SECONDS = 5
 _PIN_ALPHABET = "0123456789"
 # No 0/O, 1/l/I: temporary passwords are read aloud or copied from paper.
 _PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # noqa: S105
@@ -92,15 +93,20 @@ def decode_access_token(token: str, settings: Settings | None = None) -> AccessC
             token,
             settings.jwt_secret,
             algorithms=[JWT_ALGORITHM],
-            options={"require": ["sub", "sch", "role", "exp", "typ"], "verify_iat": False},
-            leeway=5,
+            # Expiry is checked below against app.core.clock (testable), not PyJWT's wall clock.
+            options={
+                "require": ["sub", "sch", "role", "exp", "typ"],
+                "verify_iat": False,
+                "verify_exp": False,
+            },
         )
-    except jwt.ExpiredSignatureError as exc:
-        raise Unauthorized("Your session expired.", code="TOKEN_EXPIRED") from exc
     except jwt.PyJWTError as exc:
         raise Unauthorized("Invalid session.", code="TOKEN_INVALID") from exc
     if payload.get("typ") != "access":
         raise Unauthorized("Invalid session.", code="TOKEN_INVALID")
+    exp = payload.get("exp")
+    if not isinstance(exp, int | float) or exp + _LEEWAY_SECONDS < clock.utcnow().timestamp():
+        raise Unauthorized("Your session expired.", code="TOKEN_EXPIRED")
     try:
         return AccessClaims(
             user_id=uuid.UUID(payload["sub"]),

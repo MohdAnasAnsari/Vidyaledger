@@ -9,7 +9,9 @@ from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.ratelimit import SlidingWindowLimiter
+from app.modules.academics import router as academics_router
 from app.modules.schools import router as schools_router
+from app.modules.students import router as students_router
 from app.modules.users import router as users_router
 
 API_V1_PREFIX = "/api/v1"
@@ -23,6 +25,10 @@ def build_api_router() -> APIRouter:
     api.include_router(users_router.teachers_router)
     api.include_router(schools_router.router)
     api.include_router(audit_router.router)
+    api.include_router(academics_router.router)
+    api.include_router(students_router.router)
+    api.include_router(students_router.webhook_router)
+    api.include_router(students_router.intake_router)
     return api
 
 

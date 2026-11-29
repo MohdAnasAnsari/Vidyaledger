@@ -74,6 +74,21 @@ def get_school(session: Session, school_id: uuid.UUID) -> School:
     return school
 
 
+def rotate_intake_secret(session: Session, actor: Actor, school_id: uuid.UUID) -> School:
+    school = get_school(session, school_id)
+    school.intake_secret = new_intake_secret()
+    audit.record(
+        session,
+        school_id=school.id,
+        actor=actor,
+        action="ROTATE_SECRET",
+        entity_type="school",
+        entity_id=school.id,
+    )
+    session.commit()
+    return school
+
+
 # ------------------------------------------------------------------ settings
 
 
