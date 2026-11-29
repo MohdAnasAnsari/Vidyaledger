@@ -3,10 +3,13 @@
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnv = Literal["local", "test", "production"]
+
+DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me"  # noqa: S105 (rejected in production)
+DEV_JOB_TOKEN = "dev-only-job-token"  # noqa: S105 (rejected in production)
 
 
 def _normalise_postgres_url(url: str) -> str:
@@ -28,8 +31,25 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
 
+    # ---- database
     database_url: str = "postgresql+psycopg://vidyaledger:vidyaledger@localhost:5432/vidyaledger"
     database_url_direct: str | None = None
+
+    # ---- auth (brief §7)
+    jwt_secret: str = DEV_JWT_SECRET
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    # None = secure everywhere except plain-http local/test.
+    cookie_secure: bool | None = None
+    auth_rate_limit_per_minute: int = 30
+    login_max_failures: int = 5
+    login_lock_minutes: int = 15
+    # argon2id cost. Defaults are argon2-cffi's; tests lower them for speed.
+    argon2_time_cost: int = 3
+    argon2_memory_kib: int = 65536
+
+    # ---- internal cron jobs (GitHub Actions -> X-Job-Token)
+    job_token: str = DEV_JOB_TOKEN
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -50,8 +70,23 @@ class Settings(BaseSettings):
             return _normalise_postgres_url(value) if value.strip() else None
         return value
 
+    @model_validator(mode="after")
+    def _production_secrets_are_set(self) -> "Settings":
+        if self.app_env == "production":
+            if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
+                raise ValueError("JWT_SECRET must be set to a random value of 32+ characters")
+            if self.job_token == DEV_JOB_TOKEN or len(self.job_token) < 32:
+                raise ValueError("JOB_TOKEN must be set to a random value of 32+ characters")
+        return self
+
     @property
     def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @property
+    def secure_cookies(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
         return self.app_env == "production"
 
     @property
