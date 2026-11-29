@@ -71,8 +71,8 @@ migrate:
 revision:
 	$(API) alembic revision --autogenerate -m "$(m)"
 
-seed:
-	@echo make seed runs scripts/seed_demo.py, which arrives in M7. scripts/create_school.py arrives in M1.
+seed: ## Demo school: 10 classes, 6 teachers, 500 students, 12 months of data (dev DB)
+	$(API) python -m scripts.seed_demo
 
 e2e:
 	cd frontend && npm ci && npx playwright install chromium webkit && npx playwright test

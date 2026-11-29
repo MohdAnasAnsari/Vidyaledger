@@ -1,0 +1,66 @@
+name: Weekly database backup
+
+# brief §9 / OPS-01: pg_dump of the production database, encrypted with a passphrase, kept as a
+# workflow artifact for 90 days. Restore steps: docs/DEPLOYMENT.md › "Backups and restore".
+#
+# Setup: repository secrets BACKUP_DATABASE_URL (Supabase *direct* connection string, port 5432)
+# and BACKUP_PASSPHRASE (long random text; keep a copy outside GitHub, e.g. a password manager).
+# Without them the job is skipped. Artifacts are visible to anyone with read access to the repo,
+# which is why the dump is encrypted before upload.
+
+on:
+  schedule:
+    - cron: "30 20 * * 0" # Monday 02:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: pg_dump → gpg → artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "BACKUP_DATABASE_URL / BACKUP_PASSPHRASE not set: skipping." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dump (custom format, same major version as the server)
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          stamp="$(date -u +%Y%m%dT%H%MZ)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:17.12-alpine \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file=/out/vidyaledger.dump'
+          ls -l vidyaledger.dump
+      - name: Encrypt (AES-256, passphrase)
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "vidyaledger-$STAMP.dump.gpg" vidyaledger.dump <<< "$PASSPHRASE"
+          shred -u vidyaledger.dump
+          sha256sum "vidyaledger-$STAMP.dump.gpg" | tee "vidyaledger-$STAMP.sha256"
+      - name: Upload encrypted backup
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: vidyaledger-backup-${{ env.STAMP }}
+          path: |
+            vidyaledger-*.dump.gpg
+            vidyaledger-*.sha256
+          retention-days: 90
+          if-no-files-found: error

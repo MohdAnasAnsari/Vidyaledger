@@ -21,6 +21,12 @@ services:
         value: INFO
       - key: CORS_ORIGINS
         sync: false
+      # Random values made by Render on first deploy. Copy JOB_TOKEN into the GitHub secret
+      # JOB_TOKEN so the scheduled jobs can call the API (docs/DEPLOYMENT.md).
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JOB_TOKEN
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_DIRECT
@@ -33,7 +39,16 @@ services:
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
+      - key: S3_PUBLIC_ENDPOINT_URL
+        sync: false
       - key: S3_BUCKET_INVOICES
         value: invoices
       - key: S3_BUCKET_NOTICES
         value: notices
+      # Web Push (optional; empty = in-app inbox only). Generate: scripts/vapid_keys.py
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
