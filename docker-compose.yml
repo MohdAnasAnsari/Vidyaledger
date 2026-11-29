@@ -86,6 +86,10 @@ services:
       # Browsers reach storage on localhost:9000 (presigned links); the API uses storage:9000.
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       JOB_TOKEN: ${JOB_TOKEN:-dev-only-job-token}
+      # Web Push: empty = off (inbox still works). Put keys in .env to try push locally.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
       # Higher than production's 30/min so parallel E2E logins don't trip it.
       AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-600}
       # File-change events don't cross the Windows -> Linux bind mount; poll instead.

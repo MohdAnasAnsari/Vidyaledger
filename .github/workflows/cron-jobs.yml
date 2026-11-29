@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   daily:
-    name: Keepalive + monthly dues
+    name: Keepalive, push outbox, monthly dues
     if: vars.API_BASE_URL != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -40,6 +40,8 @@ jobs:
         run: curl --silent --show-error --fail --retry 10 --retry-delay 15 --retry-all-errors --max-time 60 "$API/health"
       - name: Keepalive (keeps Supabase active, retries pending invoice PDFs)
         run: curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$API/api/v1/internal/jobs/keepalive"
+      - name: Send push notifications still waiting in the outbox
+        run: curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$API/api/v1/internal/jobs/drain-outbox"
       - name: Generate dues for the current month (creates rows only on the first run of a month)
         run: |
           url="$API/api/v1/internal/jobs/generate-dues"
