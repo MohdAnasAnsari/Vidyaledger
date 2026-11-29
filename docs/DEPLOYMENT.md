@@ -57,12 +57,17 @@ sign in with GitHub: [supabase.com](https://supabase.com), [render.com](https://
 [vercel.com](https://vercel.com).
 
 ### 3.1 Supabase (database + file storage)
-1. **New project.** Pick the region closest to the school (Mumbai, `ap-south-1`) and a strong
-   database password, and save the password in your password manager.
-2. **Project Settings → Database → Connection string**:
+1. **New project.** Region: **Southeast Asia (Singapore)**, the same region as the Render API
+   (Render has no India region). One page load makes 10–20 database calls, so the database must sit
+   next to the API. Mumbai would add about 60 ms per call (D-105). Use **Generate a password**: `@ # / ? %`
+   in a typed password break connection URLs. Save the password in your password manager. Leave
+   *GitHub* empty, untick **Enable Data API**, and leave the other two boxes unticked: the app never
+   uses Supabase's API, and it shouldn't be exposed.
+2. **Connect** (top bar) → **Connection string**:
    - *Transaction pooler* (port **6543**) → `DATABASE_URL` (the app's normal traffic).
-   - *Direct connection* or *Session pooler* (port **5432**) → `DATABASE_URL_DIRECT` (migrations)
-     and `BACKUP_DATABASE_URL` (weekly backup).
+   - *Session pooler* (port **5432**) → `DATABASE_URL_DIRECT` (migrations) and
+     `BACKUP_DATABASE_URL` (weekly backup). Not *Direct connection*: on the free plan that is
+     IPv6-only, which Render and GitHub runners can't reach.
    - `postgresql://…` URLs work as they are (D-008). Put the password into them.
 3. **Storage → New bucket**: create `invoices` and `notices`, both **private** (not public).
 4. **Project Settings → Storage → S3 connection**: turn S3 on and create an access key:
@@ -109,7 +114,7 @@ Under **Settings → Secrets and variables → Actions**:
 |---|---|---|---|
 | Variable | `API_BASE_URL` | Render URL, no trailing slash | `cron-jobs.yml` (daily 00:30 IST) |
 | Secret | `JOB_TOKEN` | the same value as on Render | `cron-jobs.yml` |
-| Secret | `BACKUP_DATABASE_URL` | Supabase *direct* URL (port 5432) | `backup.yml` (Mondays 02:00 IST) |
+| Secret | `BACKUP_DATABASE_URL` | Supabase *session pooler* URL (port 5432) | `backup.yml` (Mondays 02:00 IST) |
 | Secret | `BACKUP_PASSPHRASE` | long random text, also kept in your password manager | `backup.yml` |
 
 Until these are set, those workflows skip themselves. Run each once by hand (**Actions → workflow →
@@ -118,9 +123,12 @@ without commits; just re-enable them on the Actions page if that happens.
 
 ### 3.5 First school and first login
 Render's **Shell** tab needs a paid plan, so run the script from your computer (Docker Desktop
-running, repo checked out) against the production database:
+running, repo checked out) against the production database (session pooler URL):
 ```bash
-docker compose run --rm --no-deps -e APP_ENV=production   -e JWT_SECRET="<Render JWT_SECRET>" -e JOB_TOKEN="<Render JOB_TOKEN>"   -e DATABASE_URL="<Supabase direct URL>" -e DATABASE_URL_DIRECT="<Supabase direct URL>"   api python scripts/create_school.py --name "…" --code ABC --hm-name "…" --hm-phone 98xxxxxxxx
+docker compose run --rm --no-deps -e APP_ENV=production \
+  -e JWT_SECRET="<Render JWT_SECRET>" -e JOB_TOKEN="<Render JOB_TOKEN>" \
+  -e DATABASE_URL="<session pooler URL>" -e DATABASE_URL_DIRECT="<session pooler URL>" \
+  api python scripts/create_school.py --name "…" --code ABC --hm-name "…" --hm-phone 98xxxxxxxx
 ```
 The flags are in [ONBOARD_NEW_SCHOOL.md](ONBOARD_NEW_SCHOOL.md). The script prints the Headmaster's
 one-time password. Then open the Vercel URL on your Android phone, sign in, and **Install app** (§2).
@@ -209,7 +217,7 @@ also cover the database on paid plans.
    Supabase project or the old one after **Database → reset**:
    ```bash
    docker run --rm -v "$PWD:/in" postgres:17.12-alpine pg_restore --no-owner --no-privileges \
-     --exit-on-error --dbname="<target direct URL>" /in/vidyaledger.dump
+     --exit-on-error --dbname="<target session pooler URL>" /in/vidyaledger.dump
    ```
 4. Point an API at it (`DATABASE_URL` / `DATABASE_URL_DIRECT`). Start-up runs `alembic upgrade head`,
    which does nothing if the dump is current. Then check `/api/v1/health`, sign in, and open a

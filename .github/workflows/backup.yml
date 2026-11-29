@@ -3,7 +3,8 @@ name: Weekly database backup
 # brief §9 / OPS-01: pg_dump of the production database, encrypted with a passphrase, kept as a
 # workflow artifact for 90 days. Restore steps: docs/DEPLOYMENT.md › "Backups and restore".
 #
-# Setup: repository secrets BACKUP_DATABASE_URL (Supabase *direct* connection string, port 5432)
+# Setup: repository secrets BACKUP_DATABASE_URL (Supabase *session pooler* string, port 5432;
+# the free direct connection is IPv6-only, which GitHub runners can't reach)
 # and BACKUP_PASSPHRASE (long random text; keep a copy outside GitHub, e.g. a password manager).
 # Without them the job is skipped. Artifacts are visible to anyone with read access to the repo,
 # which is why the dump is encrypted before upload.
