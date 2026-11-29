@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, Conflict, NotFound, Unauthorized, ValidationFailed
 from app.core.logging import mask_phone
 from app.core.pagination import PageParams, paginate
+from app.core.search import ESCAPE, contains_pattern
 from app.core.security import (
     create_access_token,
     generate_pin,
@@ -431,8 +432,10 @@ def list_teachers(
 ) -> tuple[list[User], int]:
     stmt = select(User).where(User.role == Role.TEACHER, User.deleted_at.is_(None))
     if search:
-        like = f"%{search.strip()}%"
-        stmt = stmt.where(or_(User.full_name.ilike(like), User.phone.like(like)))
+        like = contains_pattern(search)
+        stmt = stmt.where(
+            or_(User.full_name.ilike(like, escape=ESCAPE), User.phone.like(like, escape=ESCAPE))
+        )
     if active is not None:
         stmt = stmt.where(User.is_active.is_(active))
     return paginate(session, stmt.order_by(User.full_name), params)

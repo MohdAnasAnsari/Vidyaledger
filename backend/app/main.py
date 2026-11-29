@@ -9,6 +9,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.ratelimit import SlidingWindowLimiter
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.modules.academics import router as academics_router
 from app.modules.attendance import router as attendance_router
 from app.modules.fees import router as fees_router
@@ -79,6 +80,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
     )
     app.add_middleware(RequestContextMiddleware)
+    # Outermost: error responses and CORS preflights get the headers too.
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
 
     app.include_router(health.root_router)
     app.include_router(build_api_router())

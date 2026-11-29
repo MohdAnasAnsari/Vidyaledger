@@ -13,6 +13,7 @@ from app.core import audit, clock
 from app.core.audit import Actor
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams
+from app.core.search import ESCAPE, contains_pattern
 from app.core.tenancy import current_tenant
 from app.modules.academics import service as academics_service
 from app.modules.academics.models import SchoolClass, Subject
@@ -561,13 +562,13 @@ def _list_query(
     if added_by:
         stmt = stmt.where(Student.created_by == added_by)
     if search:
-        like = f"%{search.strip()}%"
+        like = contains_pattern(search)
         stmt = stmt.where(
             or_(
-                Student.full_name.ilike(like),
-                Student.father_name.ilike(like),
-                Student.father_phone.like(like),
-                Student.student_phone.like(like),
+                Student.full_name.ilike(like, escape=ESCAPE),
+                Student.father_name.ilike(like, escape=ESCAPE),
+                Student.father_phone.like(like, escape=ESCAPE),
+                Student.student_phone.like(like, escape=ESCAPE),
             )
         )
     return stmt.order_by(

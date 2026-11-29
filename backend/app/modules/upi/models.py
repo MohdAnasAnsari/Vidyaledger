@@ -37,7 +37,7 @@ class PaymentClaim(UUIDPrimaryKey, Timestamped, Actors, TenantScoped, Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     reject_reason: Mapped[str | None] = mapped_column(String(300), default=None)
     payment_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("payments.id", ondelete="RESTRICT"), default=None
+        ForeignKey("payments.id", ondelete="RESTRICT"), default=None, index=True
     )
 
     __table_args__ = (
