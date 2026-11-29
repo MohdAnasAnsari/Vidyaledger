@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.db import DbSession
 from app.core.errors import ValidationFailed
 from app.modules.invoices import service as invoices_service
+from app.modules.notifications import service as notifications_service
 from app.modules.payments import service
 from app.modules.payments.models import Payment
 from app.modules.payments.schemas import AllocationOut, InvoiceBrief, PaymentIn, PaymentOut, VoidIn
@@ -77,6 +78,7 @@ def record_payment(
         background.add_task(
             invoices_service.render_in_background, recorded.invoice.school_id, recorded.invoice.id
         )
+        background.add_task(notifications_service.drain_in_background, recorded.invoice.school_id)
     out = payments_out(session, [recorded.payment])[0]
     session.close()  # free the DB connection before the background render takes its own
     return out

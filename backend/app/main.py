@@ -13,6 +13,8 @@ from app.modules.academics import router as academics_router
 from app.modules.fees import router as fees_router
 from app.modules.invoices import router as invoices_router
 from app.modules.jobs import router as jobs_router
+from app.modules.notices import router as notices_router
+from app.modules.notifications import router as notifications_router
 from app.modules.payments import router as payments_router
 from app.modules.schools import router as schools_router
 from app.modules.students import router as students_router
@@ -37,6 +39,8 @@ def build_api_router() -> APIRouter:
     api.include_router(payments_router.router)
     api.include_router(invoices_router.router)
     api.include_router(jobs_router.router)
+    api.include_router(notifications_router.router)
+    api.include_router(notices_router.router)
     return api
 
 

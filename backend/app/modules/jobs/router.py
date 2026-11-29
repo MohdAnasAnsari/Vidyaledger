@@ -15,6 +15,7 @@ from app.core.errors import Unauthorized, ValidationFailed
 from app.core.tenancy import set_tenant, system_scope
 from app.modules.fees import service as fees_service
 from app.modules.invoices import service as invoices_service
+from app.modules.notifications import service as notifications_service
 from app.modules.schools.models import School, SchoolStatus
 
 logger = logging.getLogger(__name__)
@@ -78,3 +79,19 @@ def keepalive(session: DbSession) -> JobResult:
             SchoolCount(school_code=school.code, count=invoices_service.retry_pending(session))
         )
     return JobResult(job="keepalive", detail="ok", schools=counts)
+
+
+@router.post("/drain-outbox")
+def drain_outbox(session: DbSession) -> JobResult:
+    """Send push copies still waiting (large class sends, retries of transient failures)."""
+    counts: list[SchoolCount] = []
+    for school in _active_schools(session):
+        set_tenant(session, school.id)
+        sent = 0
+        for _ in range(20):  # at most 20 x 50 deliveries per school per run
+            done = notifications_service.drain(session)
+            sent += done
+            if done == 0:
+                break
+        counts.append(SchoolCount(school_code=school.code, count=sent))
+    return JobResult(job="drain-outbox", detail="ok", schools=counts)

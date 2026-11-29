@@ -61,6 +61,12 @@ class Settings(BaseSettings):
     s3_bucket_invoices: str = "invoices"
     s3_bucket_notices: str = "notices"
 
+    # ---- Web Push (VAPID). Empty keys = push disabled; the in-app inbox still works.
+    # Generate with: docker compose run --rm api python scripts/vapid_keys.py
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@example.com"
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

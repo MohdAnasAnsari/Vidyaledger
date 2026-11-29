@@ -10,11 +10,13 @@ from sqlalchemy.orm import Session
 from app.core import audit, clock
 from app.core.audit import Actor
 from app.core.errors import AppError, Conflict, NotFound, ValidationFailed
+from app.core.money import format_inr
 from app.core.tenancy import current_tenant
 from app.modules.fees import service as fees_service
 from app.modules.fees.models import FeeDue
 from app.modules.invoices import service as invoices_service
 from app.modules.invoices.models import Invoice, InvoiceStatus
+from app.modules.notifications import service as notifications_service
 from app.modules.payments.models import (
     AllocationSource,
     Payment,
@@ -22,6 +24,7 @@ from app.modules.payments.models import (
     PaymentStatus,
 )
 from app.modules.payments.schemas import PaymentIn
+from app.modules.students import service as students_service
 from app.modules.students.models import StudentStatus
 from app.modules.users.deps import CurrentUser
 
@@ -168,6 +171,16 @@ def record_payment(
             "to_credit_paise": remaining,
             "invoice_no": invoice.invoice_no,
         },
+    )
+    # brief §8.4.5: tell the family (inbox + push).
+    notifications_service.notify(
+        session,
+        students_service.linked_user_ids(session, [student.id])[student.id],
+        type="PAYMENT",
+        title=f"Fees received {format_inr(payment.amount_paise)}",
+        body=f"{student.full_name} · Invoice {invoice.invoice_no}",
+        deep_link="/fees",
+        payload={"payment_id": str(payment.id), "invoice_id": str(invoice.id)},
     )
     session.commit()
     return Recorded(payment, invoice, created=True)
