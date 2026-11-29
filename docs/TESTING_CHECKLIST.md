@@ -1,0 +1,184 @@
+# Testing checklist
+
+This file mirrors the owner's tracker (`Fees_App_Test_Tracker.xlsx`, sheet *Tracker*): **83 cases** with
+IDs AUTH, INT, FEE, PAY, INV, ATT, TAT, NOT, PAYT, SEC, PLT, PERF and OPS. The rows below were generated
+from that spreadsheet, so the wording matches it exactly.
+
+- **Coverage** names the automated test (`file › test name`) that proves the row, or says *Manual*.
+  `—` means the row's milestone hasn't been built yet.
+- **Status** uses the tracker's values: Not started, In progress, Pass, Fail, Blocked, Retest.
+  Rows are updated when their milestone is delivered. The owner's spreadsheet stays the source of truth
+  for manual results (tester, date, bug link).
+- The tracker uses `PAYT-` for teacher payments. Brief §13 calls it `PAY-T-`. This file follows the
+  tracker (DECISIONS D-018).
+
+## Milestone status
+
+| Milestone | Rows | Delivered |
+|---|---|---|
+| M0 Scaffold | PLT-01 | ✅ 2026-11-29. PLT-01 needs the owner's phone test (see DEPLOYMENT.md › "Install the PWA on an Android phone") |
+| M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | — |
+| M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | — |
+| M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | — |
+| M4 Notifications + notices | NOT-*, PLT-02 | — |
+| M5 Attendance | ATT-*, TAT-* | — |
+| M6 Payroll, reports, UPI | PAYT-*, INV-07 | — |
+| M7 Hardening + deploy | SEC-01, SEC-04, SEC-05, PLT-03..05, PERF-*, OPS-01, OPS-02, OPS-04 | — |
+
+## Automated tests that don't map to a tracker row (M0)
+
+| Test | What it proves |
+|---|---|
+| `backend/tests/test_health.py` | Liveness needs no DB. Readiness returns 200 with the DB up and 503 when it is unreachable |
+| `backend/tests/test_config.py` | Supabase-style DB URLs are normalised. Direct URL is used for migrations, falls back when blank. CORS env parsing. OpenAPI docs are off in production |
+| `frontend/e2e/smoke.spec.ts` | Shell renders and reaches the API through `/api`. Hindi toggle. Not-found route. Manifest shape. All on Chromium + WebKit at 390×844 and 360×800 |
+
+## Cases
+
+### Auth & roles
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| AUTH-01 | M1 | Student login with mobile + 6-digit PIN | Logs in; wrong PIN rejected with clear message | P0 | Auto | All | — | Not started |
+| AUTH-02 | M1 | First login forces PIN/password change | Cannot use app until secret changed | P0 | Auto | All | — | Not started |
+| AUTH-03 | M1 | 5 wrong attempts on same phone | Account locked 15 min; correct secret also refused during lock | P0 | Auto | API | — | Not started |
+| AUTH-04 | M2 | Two siblings share one father mobile | After login a student picker shows both; data switches correctly | P0 | Auto+Manual | All | — | Not started |
+| AUTH-05 | M1 | Teacher/HM password login | Logs in; role-specific home screen | P0 | Auto | All | — | Not started |
+| AUTH-06 | M1 | Access token expiry + refresh | Session continues silently; reused refresh token revokes session | P1 | Auto | API | — | Not started |
+| AUTH-07 | M1 | HM deactivates a teacher | Teacher's next request returns 401; cannot log in | P0 | Auto | API | — | Not started |
+| AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | — | Not started |
+| AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | — | Not started |
+| AUTH-10 | M1 | User of school X requests a school Y record | 404 | P0 | Auto | API | — | Not started |
+| AUTH-11 | M2 | Teacher/HM resets a student PIN | New one-time PIN works; old PIN fails; audit row created | P1 | Auto | All | — | Not started |
+
+### Google Form intake
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| INT-01 | M2 | Submit Google Form with valid data | Entry appears in pending queue with all fields | P0 | Manual | All | — | Not started |
+| INT-02 | M2 | Webhook with wrong HMAC signature | 401; nothing stored | P0 | Auto | API | — | Not started |
+| INT-03 | M2 | Webhook with timestamp older than 5 min | 401 (replay blocked) | P1 | Auto | API | — | Not started |
+| INT-04 | M2 | Same form response delivered twice | Only one submission row | P0 | Auto | API | — | Not started |
+| INT-05 | M2 | Same name+father+class already exists | Flagged as possible duplicate; still reviewable | P1 | Auto | API | — | Not started |
+| INT-06 | M2 | Invalid mobile / unknown class or subject | Kept as pending with validation errors shown; not dropped | P1 | Auto | API | — | Not started |
+| INT-07 | M2 | Teacher approves a submission | Student ACTIVE, subjects saved, roll no set, one-time PIN shown, 'Added by' = teacher | P0 | Auto+Manual | All | — | Not started |
+| INT-08 | M2 | Teacher adds student directly in app | Source = APP; teacher name shown in 'Added by' column and filter | P0 | Auto+Manual | All | — | Not started |
+| INT-09 | M2 | Consent checkbox unticked | Submission rejected / flagged; consent time stored when ticked | P1 | Auto | API | — | Not started |
+
+### Fee calculation
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| FEE-01 | M3 | HM adds subject fees for class 6 (Math 300, Eng 200, Sci 400) | Saved; visible on Fee Setup page | P0 | Manual | All | — | Not started |
+| FEE-02 | M3 | Student with Math only / Math+Eng / Math+Eng+Sci | Monthly due = 300 / 500 / 900 | P0 | Auto | API | — | Not started |
+| FEE-03 | M3 | Class-wide item + subject items together | Due = class item + taken subjects only | P0 | Auto | API | — | Not started |
+| FEE-04 | M3 | HM changes a fee from next month | Old months unchanged; new amount from effective month | P0 | Auto | API | — | Not started |
+| FEE-05 | M3 | Student adds/drops a subject mid-month | Current month unchanged; change applies next month | P0 | Auto | API | — | Not started |
+| FEE-06 | M3 | Student joins on 20th of month | Full amount shown by default; HM can override with reason | P0 | Auto+Manual | All | — | Not started |
+| FEE-07 | M3 | Student leaves (status LEFT, leave date) | Dues up to leaving month only; HM can edit last month | P0 | Auto | API | — | Not started |
+| FEE-08 | M3 | HM overrides a month's amount | Final amount updated, reason + HM name stored, audit row | P0 | Auto | API | — | Not started |
+| FEE-09 | M3 | Dues job run twice for same month | No duplicate dues | P0 | Auto | API | — | Not started |
+| FEE-10 | M3 | Backdated join date (past months) | No silent dues; HM must click 'Generate from join month' | P1 | Auto | API | — | Not started |
+
+### Payment
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| PAY-01 | M3 | HM records cash payment for oldest pending month | Month marked PAID; balance updated | P0 | Auto+Manual | All | — | Not started |
+| PAY-02 | M3 | Partial payment | Month PARTIAL with correct remaining | P0 | Auto | API | — | Not started |
+| PAY-03 | M3 | Payment covers 3 months (FIFO) | Oldest months cleared first | P0 | Auto | API | — | Not started |
+| PAY-04 | M3 | Overpayment | Extra goes to credit; auto-applied to next month's due | P0 | Auto | API | — | Not started |
+| PAY-05 | M3 | Double tap / retry on Save | Only one payment (idempotency key) | P0 | Auto+Manual | All | — | Not started |
+| PAY-06 | M3 | Payment date in future / zero / negative | Rejected with clear message | P1 | Auto | API | — | Not started |
+| PAY-07 | M3 | HM voids a payment with reason | Allocations reversed, dues reopened, invoice VOID, number not reused | P0 | Auto | API | — | Not started |
+| PAY-08 | M3 | 20 payments submitted in parallel | All succeed; invoice numbers sequential, no gaps/duplicates | P0 | Auto | API | — | Not started |
+
+### Invoice
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| INV-01 | M3 | Invoice PDF after payment | Data matches DB: name, father, class, roll, period, lines, amount | P0 | Auto+Manual | All | — | Not started |
+| INV-02 | M3 | Student with Hindi name | Devanagari renders correctly in PDF | P0 | Manual | All | — | Not started |
+| INV-03 | M3 | Join/leave month invoice | Join or leave date and period covered printed | P1 | Manual | All | — | Not started |
+| INV-04 | M3 | Student opens View and Download | Both work on Android, iPhone and laptop | P0 | Manual | All | — | Not started |
+| INV-05 | M3 | Signed link used after 5 min | Access denied | P1 | Auto | API | — | Not started |
+| INV-06 | M3 | PDF render fails (simulate storage down) | Payment still saved; 'PDF pending'; regenerate works | P1 | Auto | API | — | Not started |
+| INV-07 | M6 | Pay via UPI link (flag on) | UPI app opens with correct amount + note; QR on desktop | P2 | Manual | Android/iPhone | — | Not started |
+
+### Student attendance
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| ATT-01 | M5 | Teacher marks class attendance (bulk) | All saved; re-save updates, no duplicates | P0 | Auto+Manual | All | — | Not started |
+| ATT-02 | M5 | Teacher marks a non-assigned class | 403 | P0 | Auto | API | — | Not started |
+| ATT-03 | M5 | Marking on holiday / weekly off | 422 with message; HM can override | P1 | Auto | API | — | Not started |
+| ATT-04 | M5 | Teacher edits after edit window | Refused; HM can edit; audit keeps old value | P1 | Auto | API | — | Not started |
+| ATT-05 | M5 | Monthly report numbers | Working days, present, absent, half-day = 0.5, % correct | P0 | Auto | API | — | Not started |
+| ATT-06 | M5 | 1st of month job | Every student gets 'report ready' notification; PDF downloads | P0 | Auto+Manual | All | — | Not started |
+| ATT-07 | M5 | Student joined mid-month | Not listed / not counted before join date | P1 | Auto | API | — | Not started |
+
+### Teacher attendance
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| TAT-01 | M5 | Teacher taps Mark present | Today's record with server time; second tap idempotent | P0 | Auto+Manual | All | — | Not started |
+| TAT-02 | M5 | Teacher tries past/future date via API | Rejected; client date ignored | P0 | Auto | API | — | Not started |
+| TAT-03 | M5 | HM edits a teacher's day | Saved with source HEADMASTER; audit row | P0 | Auto | API | — | Not started |
+| TAT-04 | M5 | Day with no record | Shown as 'Not marked' in report | P1 | Auto | API | — | Not started |
+
+### Notices & files
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| NOT-01 | M4 | Teacher posts PDF to own class | Only that class's students get inbox item + push | P0 | Auto+Manual | All | — | Not started |
+| NOT-02 | M4 | Teacher posts to one student | Only that student sees it | P0 | Auto | API | — | Not started |
+| NOT-03 | M4 | File > 10 MB or .exe renamed to .pdf | Rejected (size / magic-byte check) | P0 | Auto | API | — | Not started |
+| NOT-04 | M4 | Student opens notice | Marked read; teacher sees read count | P1 | Auto+Manual | All | — | Not started |
+| NOT-05 | M4 | Push on Android Chrome (installed PWA) | Notification arrives; tap opens the notice | P0 | Manual | Android | — | Not started |
+| NOT-06 | M4 | Push on iPhone (Home Screen PWA, iOS 16.4+) | Notification arrives after permission granted | P0 | Manual | iPhone | — | Not started |
+| NOT-07 | M4 | Expired push subscription | Removed after 404/410; inbox still has the item | P2 | Auto | API | — | Not started |
+
+### Teacher payments
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| PAYT-01 | M6 | HM records teacher payment (month, date, amount) | Saved; teacher sees it in own history | P0 | Auto+Manual | All | — | Not started |
+| PAYT-02 | M6 | Teacher requests another teacher's payments | 404 | P0 | Auto | API | — | Not started |
+| PAYT-03 | M6 | HM voids a teacher payment | Status VOID with reason; totals updated | P1 | Auto | API | — | Not started |
+
+### Security & data
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| SEC-01 | M7 | SQL injection strings in search/filters | No error leak; no data change | P0 | Auto | API | — | Not started |
+| SEC-02 | M1 | Secrets scan of repo | No keys/passwords committed | P0 | Auto | Repo | — | Not started |
+| SEC-03 | M1 | Audit log for create/update/delete/void | Actor, before/after, time recorded | P0 | Auto | API | — | Not started |
+| SEC-04 | M7 | Security headers + CORS | CSP, HSTS present; other origins blocked | P1 | Auto | API | — | Not started |
+| SEC-05 | M7 | Logs contain no full phone numbers | Phones masked | P1 | Manual | Logs | — | Not started |
+
+### Platform & UI
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| PLT-01 | M0 | Install PWA on Android Chrome | Installs; opens full-screen with icon | P0 | Manual | Android | Manual on phone. Automated pre-check: `frontend/e2e/smoke.spec.ts` › *Chromium reports the app as installable (PLT-01 pre-check)* | Ready for owner test |
+| PLT-02 | M4 | Add to Home Screen on iPhone Safari | Installs; app opens standalone | P0 | Manual | iPhone | — | Not started |
+| PLT-03 | M7 | Layouts at 360px, 390px, laptop | No overflow / horizontal scroll | P0 | Auto+Manual | All | Partial (M0): `frontend/e2e/smoke.spec.ts` › *layout has no horizontal scroll at this viewport* (360×800, 390×844 on Chromium + WebKit). Full role screens in M7. | Not started |
+| PLT-04 | M7 | Playwright E2E on Chromium + WebKit | All role flows pass on both engines | P0 | Auto | CI | Pipeline in place (M0): CI job `e2e` runs Playwright on Chromium + WebKit. Role flows arrive with their milestones. | Not started |
+| PLT-05 | M7 | Offline / server waking up (cold start) | Friendly banner/loader; no crash; retry works | P1 | Manual | All | M0 has the 'waking up' + retry state (`ServerStatus`). Manual check in M7. | Not started |
+
+### Load & limits
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| PERF-01 | M7 | Seed 500 students x 12 months | Class fee view loads < 2 s on phone | P0 | Manual | Android | — | Not started |
+| PERF-02 | M7 | List endpoints p95 | < 500 ms locally | P1 | Auto | API | — | Not started |
+| PERF-03 | M7 | Storage after 500 invoices | Usage noted; within free 1 GB | P2 | Manual | Ops | — | Not started |
+
+### Ops
+
+| ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
+|---|---|---|---|---|---|---|---|---|
+| OPS-01 | M7 | Weekly backup job | Dump created | P0 | Auto | CI | — | Not started |
+| OPS-02 | M7 | Restore backup on scratch DB | Data intact, app runs | P0 | Manual | Ops | — | Not started |
+| OPS-03 | M3 | Monthly dues cron (GitHub Actions) | Runs on 1st; idempotent | P0 | Auto | CI | — | Not started |
+| OPS-04 | M7 | Deploy: Vercel + Render + Supabase | Live URL works on phone and laptop | P0 | Manual | All | — | Not started |
