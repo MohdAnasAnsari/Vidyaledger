@@ -1,6 +1,6 @@
 # API reference
 
-> Status: M1. Each milestone adds its endpoints here. The planned surface
+> Status: M2. Each milestone adds its endpoints here. The planned surface
 > is in [BRIEF.md §10](BRIEF.md). Interactive docs run at `http://localhost:8000/api/docs` (disabled in
 > production).
 
@@ -81,3 +81,40 @@ While `must_change_secret` is true, every other endpoint returns 403 `SECRET_CHA
 
 `GET /audit-logs?entity_type=&entity_id=&actor_user_id=&action=&page=&limit=` → newest first. No
 write endpoints exist, and a DB trigger blocks UPDATE/DELETE.
+
+## Academics (M2)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /classes?session_id=&mine=` | staff | Classes of a session (default: current) with subjects and active student counts. `mine=true`: the teacher's assigned classes |
+| `POST /classes` · `PATCH /classes/{id}` | HM | `{name, section?, display_order?}`. Unique per session (NULL section counts as a value). 409 `CLASS_EXISTS` |
+| `PUT /classes/{id}/subjects` | HM | `{subject_ids}` replaces the subjects offered in the class |
+| `GET /subjects` · `POST /subjects` · `PATCH /subjects/{id}` | staff / HM | `{name, code}`. Code is upper-cased and unique per school |
+| `GET /teacher-assignments?teacher_id=&class_id=` | staff | Teachers only get their own |
+| `POST /teacher-assignments` · `PATCH …/{id}` · `DELETE …/{id}` | HM | `{teacher_user_id, class_id, subject_id?, is_class_teacher}`. The subject must be offered in the class |
+
+## Students (M2)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /students?class_id=&status=&search=&added_by=&page=&limit=` | staff | Current session. Each item has `created_by_name` ("Added by") |
+| `POST /students` | staff | In-app add: student fields + `consent_confirmed` (required) + `activate` (false = draft). Returns `{student, login_phone, one_time_pin, login_existing}`. The PIN is shown once and only for a new family login |
+| `GET /students/{id}` | staff; student login: linked children only (else 404) | Profile with current subjects |
+| `PATCH /students/{id}` | staff | Teachers: name/phones of ACTIVE students, or every field of their own drafts. HM: everything. 403 `FIELD_NOT_EDITABLE`. Changing `father_phone` may return a new one-time PIN |
+| `POST /students/{id}/activate` | staff (HM or the draft's creator) | Draft → ACTIVE: roll number, login, PIN |
+| `POST /students/{id}/subjects` | HM | `{subject_ids}`, effective next month |
+| `POST /students/{id}/leave` | HM | `{leave_date}` → LEFT. Subjects close at the leave month |
+| `POST /students/{id}/reset-pin` | staff | New one-time PIN for the family login (all siblings use it) |
+| `POST /auth/select-student` | student login | `{student_id}`. Confirms the child is linked (404 otherwise) |
+
+## Google Form intake (M2)
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /intake/google-form/{school_code}` | Apps Script (HMAC) | Headers `X-Timestamp` (unix seconds) and `X-Signature` = hex HMAC-SHA256(secret, `"{ts}.{body}"`). Body `{external_id, submitted_at, fields: {student_name, father_name, student_phone, father_phone, class, subjects, join_date, address, dob, consent}, raw}`. 201 created, or 200 for an already-received `external_id`. 401 `SIGNATURE_MISSING` / `SIGNATURE_INVALID` / `TIMESTAMP_STALE`, 403 `FEATURE_DISABLED`, 404 unknown school |
+| `GET /intake?status=` · `GET /intake/{id}` | staff | Normalised fields, `validation_errors[]`, `duplicate_student_ids[]`, suggested class/subject ids |
+| `POST /intake/{id}/approve` | staff | Corrected student fields (+ `consent_confirmed` if the form lacked consent). Creates the student (`source=GOOGLE_FORM`, created_by = reviewer). 409 `ALREADY_REVIEWED`, 422 `CONSENT_REQUIRED` |
+| `POST /intake/{id}/reject` | staff | `{reason}` (3–300 chars) |
+| `GET /settings/intake` · `POST /settings/intake/rotate` | HM | Webhook path + secret for the Apps Script. Rotating takes effect immediately |
+
+All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `google_form_intake` is off.

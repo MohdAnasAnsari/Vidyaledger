@@ -18,7 +18,7 @@ from that spreadsheet, so the wording matches it exactly.
 |---|---|---|
 | M0 Scaffold | PLT-01 | ✅ 2026-11-29. PLT-01 needs the owner's phone test (see DEPLOYMENT.md › "Install the PWA on an Android phone") |
 | M1 Core / auth | AUTH-01..03, 05..10, SEC-02, SEC-03 | ✅ 2026-11-29 (AUTH-08/09 finish with the M3 endpoints) |
-| M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | — |
+| M2 Academics + intake | AUTH-04, AUTH-11, INT-01..09 | ✅ 2026-11-29 (INT-01 still needs one real Google Form test by the owner) |
 | M3 Fees / payments / invoices | FEE-*, PAY-*, INV-01..06, OPS-03 | — |
 | M4 Notifications + notices | NOT-*, PLT-02 | — |
 | M5 Attendance | ATT-*, TAT-* | — |
@@ -42,28 +42,28 @@ from that spreadsheet, so the wording matches it exactly.
 | AUTH-01 | M1 | Student login with mobile + 6-digit PIN | Logs in; wrong PIN rejected with clear message | P0 | Auto | All | `backend/tests/test_auth.py` › *test_student_logs_in_with_mobile_and_pin*, *test_wrong_pin_is_rejected_with_clear_message*; `frontend/e2e/auth.spec.ts` › *student logs in with mobile + PIN*, *wrong PIN shows a clear message* | Pass |
 | AUTH-02 | M1 | First login forces PIN/password change | Cannot use app until secret changed | P0 | Auto | All | `test_auth.py` › *test_first_login_forces_secret_change*, *test_student_new_pin_rules*; `auth.spec.ts` › *HM adds a teacher who must set a new password at first login* | Pass |
 | AUTH-03 | M1 | 5 wrong attempts on same phone | Account locked 15 min; correct secret also refused during lock | P0 | Auto | API | `test_auth.py` › *test_five_wrong_attempts_lock_the_phone_for_15_minutes*, *test_successful_login_resets_failure_count*, *test_auth_endpoints_are_rate_limited_per_ip* | Pass |
-| AUTH-04 | M2 | Two siblings share one father mobile | After login a student picker shows both; data switches correctly | P0 | Auto+Manual | All | — | Not started |
+| AUTH-04 | M2 | Two siblings share one father mobile | After login a student picker shows both; data switches correctly | P0 | Auto+Manual | All | `test_students.py` › *test_siblings_share_one_login_and_switch*; `e2e/students.spec.ts` › *sibling login shows the child picker and the chosen child* | Pass |
 | AUTH-05 | M1 | Teacher/HM password login | Logs in; role-specific home screen | P0 | Auto | All | `test_auth.py` › *test_teacher_and_headmaster_log_in_with_password*; `auth.spec.ts` › *headmaster logs in, sees the role home, and logs out*, *seeded teacher sees no headmaster tools* | Pass |
 | AUTH-06 | M1 | Access token expiry + refresh | Session continues silently; reused refresh token revokes session | P1 | Auto | API | `test_auth.py` › *test_expired_access_token_is_rejected*, *test_refresh_rotates_the_token_and_session_continues*, *test_reused_refresh_token_revokes_the_whole_family* | Pass |
 | AUTH-07 | M1 | HM deactivates a teacher | Teacher's next request returns 401; cannot log in | P0 | Auto | API | `test_auth.py` › *test_deactivated_teacher_is_locked_out_immediately* | Pass |
 | AUTH-08 | M1 | Student calls another student's dues API by changing ID | 404; no data leaked (IDOR) | P0 | Auto | API | IDOR harness in place (M1): `test_tenancy.py`, `test_teachers.py` › *test_other_school_teacher_is_invisible*. The dues-specific test lands with the dues API (M3). | In progress |
 | AUTH-09 | M1 | Teacher calls record-payment API directly | 403 | P0 | Auto | API | RBAC matrix in place (M1): `test_rbac.py` fails if any endpoint is missing a rule. The record-payment rule lands with the payments API (M3). | In progress |
 | AUTH-10 | M1 | User of school X requests a school Y record | 404 | P0 | Auto | API | `test_tenancy.py` (all 5 tests), `test_teachers.py` › *test_other_school_teacher_is_invisible*, `test_school_config.py` › *test_sessions_are_per_school*, `test_audit_and_errors.py` › *test_audit_viewer_is_scoped_to_the_school* | Pass |
-| AUTH-11 | M2 | Teacher/HM resets a student PIN | New one-time PIN works; old PIN fails; audit row created | P1 | Auto | All | — | Not started |
+| AUTH-11 | M2 | Teacher/HM resets a student PIN | New one-time PIN works; old PIN fails; audit row created | P1 | Auto | All | `test_students.py` › *test_reset_pin* | Pass |
 
 ### Google Form intake
 
 | ID | M | Test case | Expected result | P | Type | Platform | Coverage | Status |
 |---|---|---|---|---|---|---|---|---|
-| INT-01 | M2 | Submit Google Form with valid data | Entry appears in pending queue with all fields | P0 | Manual | All | — | Not started |
-| INT-02 | M2 | Webhook with wrong HMAC signature | 401; nothing stored | P0 | Auto | API | — | Not started |
-| INT-03 | M2 | Webhook with timestamp older than 5 min | 401 (replay blocked) | P1 | Auto | API | — | Not started |
-| INT-04 | M2 | Same form response delivered twice | Only one submission row | P0 | Auto | API | — | Not started |
-| INT-05 | M2 | Same name+father+class already exists | Flagged as possible duplicate; still reviewable | P1 | Auto | API | — | Not started |
-| INT-06 | M2 | Invalid mobile / unknown class or subject | Kept as pending with validation errors shown; not dropped | P1 | Auto | API | — | Not started |
-| INT-07 | M2 | Teacher approves a submission | Student ACTIVE, subjects saved, roll no set, one-time PIN shown, 'Added by' = teacher | P0 | Auto+Manual | All | — | Not started |
-| INT-08 | M2 | Teacher adds student directly in app | Source = APP; teacher name shown in 'Added by' column and filter | P0 | Auto+Manual | All | — | Not started |
-| INT-09 | M2 | Consent checkbox unticked | Submission rejected / flagged; consent time stored when ticked | P1 | Auto | API | — | Not started |
+| INT-01 | M2 | Submit Google Form with valid data | Entry appears in pending queue with all fields | P0 | Manual | All | API side automated: `test_intake.py` › *test_valid_submission_lands_in_the_pending_queue*; `e2e/students.spec.ts` › *Google Form submission → review → approve*. Manual: one real Google Form submission (DEPLOYMENT.md §4) | In progress |
+| INT-02 | M2 | Webhook with wrong HMAC signature | 401; nothing stored | P0 | Auto | API | `test_intake.py` › *test_wrong_signature_is_rejected_and_nothing_stored* | Pass |
+| INT-03 | M2 | Webhook with timestamp older than 5 min | 401 (replay blocked) | P1 | Auto | API | `test_intake.py` › *test_stale_timestamp_is_rejected* | Pass |
+| INT-04 | M2 | Same form response delivered twice | Only one submission row | P0 | Auto | API | `test_intake.py` › *test_same_response_twice_creates_one_row* | Pass |
+| INT-05 | M2 | Same name+father+class already exists | Flagged as possible duplicate; still reviewable | P1 | Auto | API | `test_intake.py` › *test_existing_child_is_flagged_as_possible_duplicate* | Pass |
+| INT-06 | M2 | Invalid mobile / unknown class or subject | Kept as pending with validation errors shown; not dropped | P1 | Auto | API | `test_intake.py` › *test_invalid_mobile_and_unknown_class_are_kept_with_errors* | Pass |
+| INT-07 | M2 | Teacher approves a submission | Student ACTIVE, subjects saved, roll no set, one-time PIN shown, 'Added by' = teacher | P0 | Auto+Manual | All | `test_intake.py` › *test_teacher_approves_a_submission*; `e2e/students.spec.ts` › *Google Form submission → review → approve → parent can log in* | Pass |
+| INT-08 | M2 | Teacher adds student directly in app | Source = APP; teacher name shown in 'Added by' column and filter | P0 | Auto+Manual | All | `test_students.py` › *test_teacher_adds_student_in_app_and_parent_logs_in*; `e2e/students.spec.ts` › *teacher adds a student in the app* | Pass |
+| INT-09 | M2 | Consent checkbox unticked | Submission rejected / flagged; consent time stored when ticked | P1 | Auto | API | `test_intake.py` › *test_unticked_consent_is_flagged_and_blocks_approval_until_confirmed* | Pass |
 
 ### Fee calculation
 

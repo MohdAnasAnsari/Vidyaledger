@@ -79,3 +79,44 @@ reports the app as installable`).
 - `ci.yml` runs on every push to `main`/`dev` and on every PR.
 - `cron-jobs.yml` (monthly dues, attendance notify, keepalive, weekly backup) arrives with the jobs in
   M3/M5/M7, together with the `X-Job-Token` secret, VAPID key generation (M4) and backup/restore steps (M7).
+
+## 4. Google Form admissions (Headmaster)
+
+Parents fill a Google Form. Each answer lands in the app's **Admission queue**, where a teacher or the
+headmaster checks it and approves it (this creates the student and a one-time PIN) or rejects it.
+
+### 4.1 Create the form
+
+In Google Forms, create a form with these questions. Titles must match `CONFIG.QUESTIONS` in
+`Code.gs`, or you can edit `Code.gs` to match your titles.
+
+| Question title | Type | Notes |
+|---|---|---|
+| Student's full name | Short answer | Required |
+| Father's name | Short answer | Required |
+| Student's mobile number (optional) | Short answer | |
+| Father's mobile number | Short answer | Required. This number becomes the family's login |
+| Class | Dropdown | Options exactly like the app's classes, e.g. `6-A`, `7`. `Class VI-A` and `6a` are also understood |
+| Subjects | Checkboxes | Subject names or codes as set up in the app |
+| Date of joining | Date | Required |
+| Address (optional) | Paragraph | |
+| Date of birth (optional) | Date | |
+| Consent | Checkboxes, one option, required | e.g. "I agree that the school may store and use this information to run fee, attendance and notice services (DPDP Act 2023)." |
+
+Unknown classes or subjects and invalid numbers are **not dropped**. The submission waits in the
+queue with the problem highlighted, and the reviewer fixes it.
+
+### 4.2 Connect the form to the app
+
+1. In the app: **More → Settings → Google Form admissions**. Copy the **Webhook URL** and the
+   **Secret**.
+2. In the form editor: **⋮ → Apps Script**. Delete the sample code and paste
+   [`integrations/google-apps-script/Code.gs`](../integrations/google-apps-script/Code.gs).
+3. Fill `WEBHOOK_URL` and `SECRET` at the top. Click 💾 Save.
+4. Choose `installTrigger` in the function list and press **▶ Run**. Approve the permission prompts.
+   They let the script read form responses and call the app.
+5. Submit a test response. It appears under **More → Admission queue** within a few seconds (up to a
+   minute if the server was asleep).
+
+If the secret ever leaks, press **Rotate secret** in Settings and paste the new one into `Code.gs`.
+Old signatures stop working immediately.

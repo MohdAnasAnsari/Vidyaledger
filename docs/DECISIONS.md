@@ -197,3 +197,54 @@ CI. Its two allowlist entries (the temp-password alphabet, and env var *names* i
 **D-047: Unhandled exceptions are caught in the request-context middleware.** Starlette's outermost 500
 handler runs after the request context is gone, so catching earlier means the 500 body still carries
 the request id. Stack traces are never returned. *(M1, Claude)*
+
+## M2: academics, students, Google Form intake
+
+**D-048: Child tables carry `school_id` too.** This covers class_subjects, teacher_class_assignments,
+student_subjects, student_user_links and intake_submissions. The brief's schema lists them without it,
+but adding it brings them under the automatic tenant guard (D-033) instead of relying on joins.
+*(M2, Claude)*
+
+**D-049: The family login phone is `father_phone`.** Siblings share it: one STUDENT login per phone,
+linked to each child. `student_phone` is stored for contact and duplicate detection only. Changing
+`father_phone` moves the child to the login for the new number, creating it with a one-time PIN if
+needed. *(M2, Claude)*
+
+**D-050: The intake signature covers `"{timestamp}.{body}"`, not just the body.** This binds the
+timestamp to the signature, so a captured request can't be replayed with a fresh timestamp. Requests
+older than 5 minutes get 401 `TIMESTAMP_STALE`. A re-delivered `external_id` returns 200 with the
+original row. An unknown school code returns 404, a disabled flag returns 403, and bodies over 64 KB
+return 422. *(M2, Claude)*
+
+**D-051: In-app "Add student" creates an ACTIVE student straight away.** It gets a roll number, a login
+and a one-time PIN. The matrix lets teachers create students and approve intake, so a second approval
+step would add nothing. An optional **Save as draft** creates a `PENDING` student (no login, no roll
+number). Its creator or the HM can edit every field and activate it later. This is what the brief's
+"teacher edits own-created while PENDING" rule applies to. *(M2, Claude)*
+
+**D-052: Approving an intake submission is one call** that carries the reviewer's corrected fields.
+There is no separate PATCH. Possible duplicates get status `DUPLICATE` but can still be approved.
+Unticked consent is stored with a validation error. Approval then needs consent from the form, or the
+reviewer's explicit confirmation (recorded with a timestamp). *(M2, Claude)*
+
+**D-053: A class change applies to the student record immediately.** Already-generated dues never
+change (M3). Subjects not offered in the new class are dropped from next month, and the roll number is
+re-assigned in the new class unless one is given. *(M2, Claude)*
+
+**D-054: Subject add/drop takes effect from next month** (or from the join month if the student hasn't
+started yet). Dropped subjects close with `to_month` = current month, so the current month is still
+charged. Added subjects open with `from_month` = next month. *(M2, Claude)*
+
+**D-055: Endpoint shapes.** Class subjects are set with `PUT /classes/{id}/subjects` (replace the
+whole set), not a separate `/class-subjects` resource. A teacher's classes come from
+`GET /classes?mine=true`. Teachers only see their own teacher assignments. *(M2, Claude)*
+
+**D-056: Form class labels are matched loosely.** "Class VI-A", "6a", "6 A", "6-A" and Roman numerals
+I–XII all work, and so do subject names or codes in any letter case. Anything unmatched is flagged for
+the reviewer and never dropped. *(M2, Claude)*
+
+**D-057: Access-token expiry is checked against `app.core.clock`,** not PyJWT's wall clock, so tests
+can freeze time across the whole app. *(M2, Claude)*
+
+**D-058: Leaving closes the student's subjects at the leave month.** The family login stays active, so
+they can still see history and siblings. *(M2, Claude)*
