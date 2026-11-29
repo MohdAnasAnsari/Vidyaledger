@@ -1,0 +1,54 @@
+name: Scheduled jobs
+
+# The API runs on Render's free tier with no always-on worker, so GitHub Actions calls its
+# internal job endpoints (brief §2). Every job is idempotent: retries and duplicates are safe.
+#
+# Setup (docs/DEPLOYMENT.md): repository variable API_BASE_URL (the Render URL, no trailing
+# slash) and secret JOB_TOKEN (same value as the API's JOB_TOKEN). Until API_BASE_URL is set,
+# the jobs are skipped.
+#
+# Note: GitHub disables scheduled workflows in public repos after 60 days without commits.
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 00:30 IST every day
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Generate dues for YYYY-MM (blank = current month)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    name: Keepalive, attendance reports, push outbox, monthly dues
+    if: vars.API_BASE_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      API: ${{ vars.API_BASE_URL }}
+      TOKEN: ${{ secrets.JOB_TOKEN }}
+      MONTH: ${{ inputs.month }}
+    steps:
+      - name: Wake the API (free tier cold start can take ~1 minute)
+        run: curl --silent --show-error --fail --retry 10 --retry-delay 15 --retry-all-errors --max-time 60 "$API/health"
+      - name: Keepalive (keeps Supabase active, retries pending invoice PDFs)
+        run: |
+          curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$API/api/v1/internal/jobs/keepalive"
+      - name: Tell families last month's attendance report is ready (once per month)
+        run: |
+          curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$API/api/v1/internal/jobs/monthly-attendance-notify"
+      - name: Send push notifications still waiting in the outbox
+        run: |
+          curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$API/api/v1/internal/jobs/drain-outbox"
+      - name: Generate dues for the current month (creates rows only on the first run of a month)
+        run: |
+          url="$API/api/v1/internal/jobs/generate-dues"
+          if [ -n "$MONTH" ]; then url="$url?month=$MONTH"; fi
+          curl -sS --fail --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" "$url"

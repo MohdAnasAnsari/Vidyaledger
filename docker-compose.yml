@@ -1,0 +1,136 @@
+# Local development stack. `make dev` runs everything; no .env needed (defaults below).
+# Override any ${VAR:-default} by creating a .env file next to this one.
+name: vidyaledger
+
+x-s3-env: &s3-env
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://storage:9000}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-vidyaledger}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-vidyaledger-secret}
+  S3_BUCKET_INVOICES: ${S3_BUCKET_INVOICES:-invoices}
+  S3_BUCKET_NOTICES: ${S3_BUCKET_NOTICES:-notices}
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vidyaledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vidyaledger}
+      POSTGRES_DB: ${POSTGRES_DB:-vidyaledger}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # Creates the pytest database (vidyaledger_test) on first start.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible stand-in for Supabase Storage (RustFS replaces the archived MinIO, D-002).
+  storage:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-vidyaledger}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-vidyaledger-secret}
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # web console
+    volumes:
+      - storage_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: creates the private buckets if missing, then exits.
+  storage-init:
+    image: amazon/aws-cli:2.42.5
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      <<: *s3-env
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-vidyaledger}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-vidyaledger-secret}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for bucket in "$${S3_BUCKET_INVOICES}" "$${S3_BUCKET_NOTICES}"; do
+          aws --endpoint-url "$${S3_ENDPOINT_URL}" s3api head-bucket --bucket "$$bucket" 2>/dev/null \
+            || aws --endpoint-url "$${S3_ENDPOINT_URL}" s3 mb "s3://$$bucket"
+        done
+        echo "buckets ready"
+
+  api:
+    build:
+      context: ./backend
+      target: dev
+    environment:
+      <<: *s3-env
+      APP_ENV: ${APP_ENV:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:4173}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://vidyaledger:vidyaledger@db:5432/vidyaledger}
+      DATABASE_URL_DIRECT: ${DATABASE_URL_DIRECT:-}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql+psycopg://vidyaledger:vidyaledger@db:5432/vidyaledger_test}
+      # Browsers reach storage on localhost:9000 (presigned links); the API uses storage:9000.
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
+      JOB_TOKEN: ${JOB_TOKEN:-dev-only-job-token}
+      # Web Push: empty = off (inbox still works). Put keys in .env to try push locally.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+      # Higher than production's 30/min so parallel E2E logins don't trip it.
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-600}
+      # File-change events don't cross the Windows -> Linux bind mount; poll instead.
+      WATCHFILES_FORCE_POLLING: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8000
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Keep the container's Linux node_modules; never the host's.
+      - /app/node_modules
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  db_data:
+  storage_data:

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ invoice_no }}</title>
+<style>
+  @font-face { font-family: "Noto Sans"; src: url("NotoSans-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans"; src: url("NotoSans-Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Noto Sans Devanagari"; src: url("NotoSansDevanagari-Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Noto Sans Devanagari"; src: url("NotoSansDevanagari-Bold.ttf"); font-weight: 700; }
+  @page { size: A5; margin: 10mm 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif; font-size: 9pt; color: #0f172a; margin: 0; }
+  header { display: flex; align-items: center; gap: 4mm; border-bottom: 1.5pt solid #4338ca; padding-bottom: 3mm; }
+  header img { width: 16mm; height: 16mm; object-fit: contain; }
+  .school { flex: 1; }
+  .school h1 { font-size: 13pt; margin: 0; }
+  .muted { color: #475569; }
+  .doc-title { display: flex; justify-content: space-between; align-items: baseline; margin: 3mm 0; }
+  .doc-title h2 { font-size: 11pt; margin: 0; letter-spacing: .5pt; }
+  .meta { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+  .meta td { padding: .8mm 0; vertical-align: top; }
+  .meta td.k { color: #475569; width: 26mm; }
+  table.lines { width: 100%; border-collapse: collapse; }
+  table.lines th { text-align: left; font-size: 8pt; color: #475569; border-bottom: .75pt solid #94a3b8; padding: 1.2mm 0; }
+  table.lines td { padding: 1mm 0; border-bottom: .5pt solid #e2e8f0; vertical-align: top; }
+  table.lines .num { text-align: right; white-space: nowrap; }
+  tr.month td { font-weight: 700; padding-top: 2mm; border-bottom: none; }
+  .adjusted { font-size: 7.5pt; color: #92400e; }
+  .totals { margin-top: 3mm; width: 100%; border-collapse: collapse; }
+  .totals td { padding: .9mm 0; }
+  .totals td.num { text-align: right; }
+  .totals tr.paid td { font-size: 11pt; font-weight: 700; border-top: 1pt solid #0f172a; padding-top: 1.5mm; }
+  footer { margin-top: 6mm; display: flex; justify-content: space-between; align-items: flex-end; }
+  .sign { text-align: center; min-width: 35mm; border-top: .75pt solid #475569; padding-top: 1mm; }
+  .void { position: fixed; top: 75mm; left: 0; right: 0; text-align: center; font-size: 72pt; font-weight: 700;
+          color: rgba(185, 28, 28, .22); transform: rotate(-30deg); }
+</style>
+</head>
+<body>
+{% if void %}<div class="void">VOID</div>{% endif %}
+<header>
+  {% if logo_data_uri %}<img src="{{ logo_data_uri }}" alt="">{% endif %}
+  <div class="school">
+    <h1>{{ school_name }}</h1>
+    {% if school_address %}<div class="muted">{{ school_address }}</div>{% endif %}
+    {% if school_phone %}<div class="muted">Phone: {{ school_phone }}</div>{% endif %}
+  </div>
+</header>
+
+<div class="doc-title">
+  <h2>FEE RECEIPT</h2>
+  <div><strong>{{ invoice_no }}</strong></div>
+</div>
+
+<table class="meta">
+  <tr><td class="k">Date</td><td>{{ issued_on }}</td><td class="k">Mode</td><td>{{ mode }}{% if reference %} ({{ reference }}){% endif %}</td></tr>
+  <tr><td class="k">Student</td><td colspan="3"><strong>{{ student_name }}</strong></td></tr>
+  <tr><td class="k">Father</td><td colspan="3">{{ father_name }}</td></tr>
+  <tr><td class="k">Class</td><td>{{ class_label }}</td><td class="k">Roll no.</td><td>{{ roll_no or "—" }}</td></tr>
+  {% if period %}<tr><td class="k">Period</td><td colspan="3">{{ period }}</td></tr>{% endif %}
+  {% if join_date %}<tr><td class="k">Joined</td><td colspan="3">{{ join_date }}</td></tr>{% endif %}
+  {% if leave_date %}<tr><td class="k">Left</td><td colspan="3">{{ leave_date }}</td></tr>{% endif %}
+</table>
+
+{% if months %}
+<table class="lines">
+  <thead><tr><th>Fee</th><th class="num">Amount</th><th class="num">Paid now</th></tr></thead>
+  <tbody>
+  {% for m in months %}
+    <tr class="month"><td>{{ m.label }}</td><td class="num">{{ m.final }}</td><td class="num">{{ m.allocated }}</td></tr>
+    {% for line in m.lines %}
+    <tr><td>&nbsp;&nbsp;{{ line.description }}</td><td class="num muted">{{ line.amount }}</td><td></td></tr>
+    {% endfor %}
+    {% if m.adjusted %}
+    <tr><td colspan="3" class="adjusted">Adjusted by HM from {{ m.computed }}: {{ m.reason }}</td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<table class="totals">
+  <tr class="paid"><td>Amount received</td><td class="num">{{ amount }}</td></tr>
+  {% if to_credit %}<tr><td class="muted">Kept as advance (credit)</td><td class="num">{{ to_credit }}</td></tr>{% endif %}
+  <tr><td class="muted">Balance due after this payment</td><td class="num">{{ balance_after }}</td></tr>
+  <tr><td class="muted">Advance (credit) balance</td><td class="num">{{ credit_after }}</td></tr>
+</table>
+
+<footer>
+  <div class="muted">Computer-generated receipt.{% if note %}<br>Note: {{ note }}{% endif %}</div>
+  <div class="sign">Received by<br><strong>{{ received_by }}</strong></div>
+</footer>
+</body>
+</html>

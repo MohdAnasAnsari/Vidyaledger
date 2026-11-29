@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Repo checks (gitleaks full history, actionlint)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner
+      # A workflow GitHub can't parse fails silently (scheduled jobs simply never run).
+      - name: actionlint (workflow syntax + shellcheck)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -no-color
+
+  backend:
+    name: Backend (ruff, mypy, pytest)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: vidyaledger
+          POSTGRES_PASSWORD: vidyaledger
+          POSTGRES_DB: vidyaledger_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vidyaledger -d vidyaledger_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://vidyaledger:vidyaledger@localhost:5432/vidyaledger_test
+      TEST_DATABASE_URL: postgresql+psycopg://vidyaledger:vidyaledger@localhost:5432/vidyaledger_test
+      S3_ENDPOINT_URL: http://localhost:9000
+    steps:
+      - uses: actions/checkout@v7
+      - name: System libraries for WeasyPrint (Pango, HarfBuzz)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - name: Start S3 storage (RustFS)
+        working-directory: .
+        run: docker compose up --detach --wait storage
+      # setup-uv publishes no floating major tag (no `v10`), so pin the exact release.
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.10"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Migrations apply cleanly
+        run: uv run alembic upgrade head
+      - run: uv run pytest
+
+  frontend:
+    name: Frontend (eslint, prettier, tsc, build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run build
+
+  e2e:
+    name: E2E (Playwright, Chromium + WebKit)
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start database, storage and API (docker compose)
+        run: |
+          docker compose up --detach --wait db storage
+          docker compose up --no-deps storage-init
+          docker compose up --detach --build --wait --no-deps api
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      - working-directory: frontend
+        run: npx playwright install --with-deps chromium webkit
+      - working-directory: frontend
+        run: npx playwright test
+      - name: Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7

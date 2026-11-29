@@ -1,0 +1,84 @@
+[project]
+name = "vidyaledger-api"
+version = "0.1.0"
+description = "VidyaLedger API: school fees, attendance and notices (modular monolith)"
+requires-python = ">=3.12,<3.13"
+# Exact versions of everything (incl. transitive deps) are pinned in uv.lock.
+# Install with `uv sync --locked`; never `pip install` ad hoc.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0.36,<2.1",  # brief §2 names SQLAlchemy 2.0 (see DECISIONS D-005)
+    "alembic>=1.14",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.10",
+    "tzdata>=2024.2",
+    "boto3>=1.35",
+    "weasyprint>=63",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.18",
+    "pywebpush>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pypdf>=5.1",
+    "boto3-stubs[s3]>=1.35",
+]
+
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",   # pycodestyle + pyflakes
+    "I",             # isort
+    "B",             # bugbear
+    "UP",            # pyupgrade
+    "N",             # pep8-naming
+    "S",             # bandit (security)
+    "SIM",           # simplify
+    "PT",            # pytest style
+    "RUF",
+]
+# HTTP-style exception names (NotFound, Forbidden) are deliberate.
+ignore = ["N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"app/modules/*/tests/**" = ["S101", "S105", "S106"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["weasyprint", "weasyprint.*", "pywebpush"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+# Cross-cutting tests live in tests/, module tests in app/modules/<module>/tests/.
+testpaths = ["tests", "app"]
+addopts = "-ra --strict-markers --strict-config"
