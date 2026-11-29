@@ -1,0 +1,33 @@
+# --- secrets / env (only the example is committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- node / frontend
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+
+# --- OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log

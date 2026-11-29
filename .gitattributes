@@ -1,0 +1,14 @@
+# Normalise to LF everywhere: shell scripts, Dockerfiles and SQL break inside
+# Linux containers when they carry Windows CRLF line endings.
+* text=auto eol=lf
+
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.ico   binary
+*.pdf   binary
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+*.xlsx  binary
