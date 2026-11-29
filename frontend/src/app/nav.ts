@@ -30,7 +30,14 @@ export const BOTTOM_NAV: NavItem[] = [
 ];
 
 /** Paths whose screens exist; tabs for later milestones stay hidden until they land. */
-export const AVAILABLE_PATHS = new Set<string>(['/', '/more', '/students', '/fees', '/notices']);
+export const AVAILABLE_PATHS = new Set<string>([
+  '/',
+  '/more',
+  '/students',
+  '/fees',
+  '/attendance',
+  '/notices',
+]);
 
 export function navFor(me: Me): NavItem[] {
   return BOTTOM_NAV.filter(
@@ -62,6 +69,25 @@ export const MORE_LINKS: MoreLink[] = [
     roles: ['TEACHER', 'HEADMASTER'],
     feature: 'google_form_intake',
   },
+  {
+    to: '/attendance',
+    labelKey: 'attendance.mark',
+    roles: ['HEADMASTER'],
+    feature: 'attendance_students',
+  },
+  {
+    to: '/attendance/mine',
+    labelKey: 'attendance.mine',
+    roles: ['TEACHER'],
+    feature: 'attendance_teachers',
+  },
+  {
+    to: '/attendance/teachers',
+    labelKey: 'attendance.teachers',
+    roles: ['HEADMASTER'],
+    feature: 'attendance_teachers',
+  },
+  { to: '/holidays', labelKey: 'attendance.holidays', roles: ['HEADMASTER'] },
   { to: '/academics', labelKey: 'more.academics', roles: ['HEADMASTER'] },
   { to: '/teachers', labelKey: 'more.teachers', roles: ['HEADMASTER'] },
   { to: '/settings', labelKey: 'more.settings', roles: ['HEADMASTER'] },

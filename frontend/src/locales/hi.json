@@ -161,5 +161,52 @@
       "STUDY_MATERIAL": "अध्ययन सामग्री"
     },
     "openFile": "फ़ाइल खोलें"
+  },
+  "attendance": {
+    "mark": "हाज़िरी लगाएँ",
+    "date": "तारीख",
+    "save": "हाज़िरी सेव करें",
+    "saved": "हाज़िरी सेव हो गई",
+    "saveFailed": "सेव नहीं हुआ। इंटरनेट जाँचें।",
+    "keptLocally": "आपकी हाज़िरी इसी स्क्रीन पर है। दोबारा कोशिश करें दबाएँ।",
+    "offDay": "{{date}} छुट्टी या साप्ताहिक अवकाश है ({{reason}})।",
+    "overrideHoliday": "फिर भी हाज़िरी लगाएँ (ओवरराइड)",
+    "readOnly": "शिक्षक अब यह दिन नहीं बदल सकते। प्रधानाध्यापक से कहें।",
+    "noStudents": "इस कक्षा में अभी कोई छात्र नहीं है।",
+    "exceptions": "{{total}} में से {{count}} उपस्थित नहीं",
+    "allPresent": "सभी उपस्थित",
+    "short": {
+      "PRESENT": "उ",
+      "ABSENT": "अ",
+      "LEAVE": "छु",
+      "HALF_DAY": "½"
+    },
+    "status": {
+      "PRESENT": "उपस्थित",
+      "ABSENT": "अनुपस्थित",
+      "LEAVE": "छुट्टी",
+      "HALF_DAY": "आधा दिन"
+    },
+    "statusLabel": "स्थिति",
+    "of": "हाज़िरी · {{name}}",
+    "percentage": "हाज़िरी",
+    "attendedOf": "{{total}} में से दिन",
+    "absentDays": "अनुपस्थित दिन",
+    "breakdown": "छुट्टी {{leave}} · आधा दिन {{half}} · दर्ज नहीं {{unmarked}}",
+    "offShort": "अवकाश",
+    "downloadReport": "मासिक रिपोर्ट डाउनलोड करें (PDF)",
+    "myToday": "आज मेरी हाज़िरी",
+    "markPresent": "उपस्थित दर्ज करें",
+    "checkedIn": "उपस्थित दर्ज हो गया",
+    "checkedInAt": "उपस्थित · {{time}}",
+    "note": "टिप्पणी",
+    "notePlaceholder": "जैसे: प्रशिक्षण के लिए जल्दी गए",
+    "mine": "मेरी हाज़िरी",
+    "teachers": "शिक्षकों की हाज़िरी",
+    "teacherSummary": "{{present}}/{{total}} उपस्थित · {{unmarked}} दर्ज नहीं",
+    "notMarked": "दर्ज नहीं",
+    "holidays": "छुट्टियाँ",
+    "holidayName": "छुट्टी का नाम",
+    "noHolidays": "इस साल कोई छुट्टी नहीं जोड़ी गई।"
   }
 }

@@ -18,12 +18,15 @@ export async function login(page: Page, who: AccountKey): Promise<void> {
   await page.getByLabel('Mobile number').fill(account.phone);
   await page.getByLabel(who === 'student' ? '6-digit PIN' : 'Password').fill(account.secret);
   await page.getByRole('button', { name: 'Log in' }).click();
+  // argon2 verification is deliberately slow; with four browsers on one local API it can take
+  // several seconds, so the first screen after login gets a longer wait.
+  const afterLogin = { timeout: 20_000 };
   if (who === 'student') {
     // The seeded parent has two children (siblings): pick the first.
-    await expect(page.getByRole('heading', { name: 'Choose your child' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose your child' })).toBeVisible(afterLogin);
     await page.getByRole('button', { name: /E2E Child/ }).click();
   }
-  await expect(page.getByRole('heading', { name: /^Namaste/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Namaste/ })).toBeVisible(afterLogin);
 }
 
 export const E2E_INTAKE_SECRET = 'e2e-intake-secret-0123456789';

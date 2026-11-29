@@ -1,5 +1,8 @@
 import { createBrowserRouter } from 'react-router';
 import { AcademicsPage } from '../features/academics/AcademicsPage';
+import { AttendancePage } from '../features/attendance/AttendancePage';
+import { HolidaysPage } from '../features/attendance/HolidaysPage';
+import { MyAttendancePage, TeacherAttendancePage } from '../features/attendance/TeacherAttendance';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
 import { NewNoticePage } from '../features/notices/NewNoticePage';
 import { NoticeDetailPage } from '../features/notices/NoticeDetailPage';
@@ -42,6 +45,7 @@ export const router = createBrowserRouter([
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/notices', element: <NoticesPage /> },
           { path: '/notices/:id', element: <NoticeDetailPage /> },
+          { path: '/attendance', element: <AttendancePage /> },
           {
             element: <RequireRole roles={['TEACHER', 'HEADMASTER']} />,
             children: [
@@ -55,6 +59,10 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            element: <RequireRole roles={['TEACHER']} />,
+            children: [{ path: '/attendance/mine', element: <MyAttendancePage /> }],
+          },
+          {
             element: <RequireRole roles={['STUDENT', 'HEADMASTER']} />,
             children: [{ path: '/fees', element: <FeesHomePage /> }],
           },
@@ -64,6 +72,8 @@ export const router = createBrowserRouter([
               { path: '/fees/setup', element: <FeeSetupPage /> },
               { path: '/academics', element: <AcademicsPage /> },
               { path: '/teachers', element: <TeachersPage /> },
+              { path: '/attendance/teachers', element: <TeacherAttendancePage /> },
+              { path: '/holidays', element: <HolidaysPage /> },
               { path: '/settings', element: <SettingsPage /> },
               { path: '/audit-log', element: <AuditLogPage /> },
             ],

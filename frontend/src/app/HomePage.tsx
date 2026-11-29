@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Card } from '../components/ui';
 import { Icon, type IconName } from '../components/icons';
 import { useAuth, useMe } from '../features/auth/useAuth';
+import { CheckInCard } from '../features/attendance/TeacherAttendance';
 import { InstallAppCard } from '../features/notifications/InstallAppCard';
 
 interface QuickLink {
@@ -12,12 +13,14 @@ interface QuickLink {
 }
 
 const STAFF_LINKS: QuickLink[] = [
+  { to: '/attendance', labelKey: 'attendance.mark', icon: 'check' },
   { to: '/students', labelKey: 'nav.students', icon: 'users' },
   { to: '/students/new', labelKey: 'students.add', icon: 'check' },
 ];
 
 const HM_LINKS: QuickLink[] = [
   ...STAFF_LINKS,
+  { to: '/attendance/teachers', labelKey: 'attendance.teachers', icon: 'calendar' },
   { to: '/academics', labelKey: 'more.academics', icon: 'calendar' },
   { to: '/teachers', labelKey: 'more.teachers', icon: 'users' },
   { to: '/settings', labelKey: 'more.settings', icon: 'more' },
@@ -86,6 +89,7 @@ export function HomePage() {
       </Card>
       {me.role === 'STUDENT' && <ChildCard />}
       <InstallAppCard />
+      {me.role === 'TEACHER' && <CheckInCard />}
       {me.role === 'TEACHER' && <QuickLinks links={STAFF_LINKS} />}
       {me.role === 'HEADMASTER' && <QuickLinks links={HM_LINKS} />}
     </section>

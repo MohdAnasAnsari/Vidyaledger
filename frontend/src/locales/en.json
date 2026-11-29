@@ -426,5 +426,52 @@
     "titleRequired": "Add a title",
     "httpsOnly": "Links must start with https://",
     "tooBig": "Files can be at most {{mb}} MB"
+  },
+  "attendance": {
+    "mark": "Mark attendance",
+    "date": "Date",
+    "save": "Save attendance",
+    "saved": "Attendance saved",
+    "saveFailed": "Could not save. Check your internet.",
+    "keptLocally": "Your marks are still on this screen. Tap Retry.",
+    "offDay": "{{date}} is a holiday or weekly off ({{reason}}).",
+    "overrideHoliday": "Mark attendance anyway (override)",
+    "readOnly": "This day can no longer be changed by teachers. Ask the headmaster.",
+    "noStudents": "No students in this class yet.",
+    "exceptions": "{{count}} of {{total}} not present",
+    "allPresent": "Mark all present",
+    "short": {
+      "PRESENT": "P",
+      "ABSENT": "A",
+      "LEAVE": "L",
+      "HALF_DAY": "½"
+    },
+    "status": {
+      "PRESENT": "Present",
+      "ABSENT": "Absent",
+      "LEAVE": "Leave",
+      "HALF_DAY": "Half day"
+    },
+    "statusLabel": "Status",
+    "of": "Attendance · {{name}}",
+    "percentage": "Attendance",
+    "attendedOf": "days of {{total}}",
+    "absentDays": "absent days",
+    "breakdown": "Leave {{leave}} · Half day {{half}} · Not marked {{unmarked}}",
+    "offShort": "Off",
+    "downloadReport": "Download monthly report (PDF)",
+    "myToday": "My attendance today",
+    "markPresent": "Mark present",
+    "checkedIn": "Marked present",
+    "checkedInAt": "Present · {{time}}",
+    "note": "Note",
+    "notePlaceholder": "e.g. Left early for training",
+    "mine": "My attendance",
+    "teachers": "Teacher attendance",
+    "teacherSummary": "{{present}}/{{total}} present · {{unmarked}} not marked",
+    "notMarked": "Not marked",
+    "holidays": "Holidays",
+    "holidayName": "Holiday name",
+    "noHolidays": "No holidays added for this year."
   }
 }

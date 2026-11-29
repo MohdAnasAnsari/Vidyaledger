@@ -13,7 +13,11 @@ export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
+  // One single-process API serves every browser; two workers (CI's default) keep its latency sane.
+  workers: 2,
   // Several browsers share one local API + PDF renderer: allow for a slower first response.
+  // Cross-role flows (log in as teacher, then parent, then render a PDF) need more than 30 s.
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
