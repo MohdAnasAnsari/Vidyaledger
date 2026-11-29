@@ -44,7 +44,8 @@ jobs:
         run: |
           stamp="$(date -u +%Y%m%dT%H%MZ)"
           echo "STAMP=$stamp" >> "$GITHUB_ENV"
-          docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:17.12-alpine \
+          # Run as the runner's user so the next step may shred the plain dump (root-owned otherwise).
+          docker run --rm --user "$(id -u):$(id -g)" -e DATABASE_URL -v "$PWD:/out" postgres:17.12-alpine \
             sh -c 'pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file=/out/vidyaledger.dump'
           ls -l vidyaledger.dump
       - name: Encrypt (AES-256, passphrase)
