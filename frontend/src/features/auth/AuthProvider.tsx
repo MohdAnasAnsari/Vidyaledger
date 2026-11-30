@@ -10,6 +10,7 @@ import {
 import { AuthContext, type AuthContextValue, type Status } from './authContext';
 import { clearOffline, loadMe, saveMe } from '../../lib/offlineCache';
 import { disablePush } from '../../lib/push';
+import { whenServerReady } from '../../lib/serverWake';
 import type { ChooseSchoolResponse, Me, TokenResponse } from './types';
 
 const STUDENT_KEY = 'vidyaledger.student';
@@ -71,7 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Boot: try to resume the session from the refresh cookie.
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const offlineStart = (): boolean => {
       const saved = navigator.onLine ? null : loadMe();
       if (!saved) return false;
@@ -79,27 +79,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('offline');
       return true;
     };
+    // Read through a function: `cancelled` can change while we await the server.
+    const isCancelled = () => cancelled;
     const attempt = async (tries: number) => {
       if (offlineStart()) return;
       try {
         const ok = await refreshSession();
         if (cancelled) return;
-        if (!ok) setStatus('anonymous');
+        // Someone may have logged in while we waited for a sleeping server: keep that session.
+        if (!ok) setStatus((s) => (s === 'authenticated' ? s : 'anonymous'));
         else setStatus('authenticated');
       } catch (error) {
         if (cancelled || offlineStart()) return;
-        if (error instanceof ApiError && error.isWaking && tries < 12) {
+        if (error instanceof ApiError && error.isWaking && tries < 6) {
+          // Asleep (Render cold start): the splash shows the countdown; resume once it answers.
           setStatus('waking');
-          timer = setTimeout(() => void attempt(tries + 1), Math.min(2000 * 2 ** tries, 10_000));
+          await whenServerReady();
+          if (!isCancelled()) void attempt(tries + 1);
         } else {
-          setStatus(error instanceof ApiError && error.isWaking ? 'waking' : 'anonymous');
+          const next = error instanceof ApiError && error.isWaking ? 'waking' : 'anonymous';
+          setStatus((s) => (s === 'authenticated' ? s : next));
         }
       }
     };
     void attempt(0);
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
     };
   }, [bootAttempt]);
 

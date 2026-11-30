@@ -60,7 +60,7 @@ function HeadmasterFees() {
           <ul className="space-y-2">
             {results.data?.items.map((s) => (
               <li key={s.id}>
-                <Link to={`/students/${s.id}/fees`} className="block">
+                <Link to={`/students/${s.id}?tab=fees`} className="block">
                   <Card className="hover:border-indigo-300">
                     <p className="font-semibold">{s.full_name}</p>
                     <p className="text-sm text-slate-600">
@@ -73,7 +73,15 @@ function HeadmasterFees() {
           </ul>
         </>
       ) : (
-        <ClassFeesView />
+        <section aria-labelledby="class-fees-heading" className="space-y-3 pt-2">
+          <div>
+            <h2 id="class-fees-heading" className="text-lg font-semibold">
+              {t('classFees.sectionTitle')}
+            </h2>
+            <p className="text-sm text-slate-600">{t('classFees.sectionHint')}</p>
+          </div>
+          <ClassFeesView />
+        </section>
       )}
     </section>
   );

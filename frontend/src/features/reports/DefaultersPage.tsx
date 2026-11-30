@@ -124,7 +124,7 @@ export function DefaultersPage() {
             <ul className="space-y-2">
               {data.items.map((d) => (
                 <li key={d.student_id}>
-                  <Link to={`/students/${d.student_id}/fees`} className="block">
+                  <Link to={`/students/${d.student_id}?tab=fees`} className="block">
                     <Card className="hover:border-indigo-300">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

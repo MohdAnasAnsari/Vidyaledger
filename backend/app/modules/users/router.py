@@ -69,6 +69,7 @@ def build_me(session: Session, user: User | CurrentUser) -> MeOut:
         phone=user.phone,
         must_change_secret=user.must_change_secret,
         school=SchoolBrief.model_validate(school),
+        school_logo=schools_service.logo_version(schools_service.get_settings(session).logo_path),
         feature_flags=schools_service.get_flags(session),
         students=linked_students(session, user.id, user.role),
     )

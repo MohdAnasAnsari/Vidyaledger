@@ -91,6 +91,8 @@ RULES: list[Rule] = [
     Rule("GET", "/api/v1/settings/intake", HM),
     Rule("POST", "/api/v1/settings/intake/rotate", HM),
     Rule("POST", "/api/v1/settings/logo", HM),
+    Rule("DELETE", "/api/v1/settings/logo", HM),
+    Rule("GET", "/api/v1/school/logo", ALL),
     # ---- fees, payments, invoices (M3)
     Rule("GET", "/api/v1/fee-items", HM),
     Rule("POST", "/api/v1/fee-items", HM, {}),

@@ -2,19 +2,18 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { useToast } from '../../components/toast';
 import { Button, ErrorBanner, Notice, PageHeader, Skeleton } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
 import { formatMonth } from '../../lib/format';
 import { useAuth, useFeature, useMe } from '../auth/useAuth';
-import { useStudent } from '../students/api';
 import { PayViaUpi } from '../upi/PayViaUpi';
 import { useLedger, usePayments, type Due, type Payment } from './api';
 import { LedgerSummary, MonthList, PaymentList } from './LedgerView';
 import { OverrideDialog, RecordPaymentDialog, VoidDialog } from './PaymentDialogs';
 
-function FeesBody({ studentId, studentName }: { studentId: string; studentName: string }) {
+export function FeesBody({ studentId, studentName }: { studentId: string; studentName: string }) {
   const { t } = useTranslation();
   const me = useMe();
   const toast = useToast();
@@ -115,20 +114,10 @@ function FeesBody({ studentId, studentName }: { studentId: string; studentName: 
   );
 }
 
-/** Staff: /students/:id/fees */
+/** Staff: /students/:id/fees (old links) -> the Fees tab of the student's profile. */
 export function StudentFeesPage() {
-  const { t } = useTranslation();
   const { id = '' } = useParams();
-  const student = useStudent(id);
-  return (
-    <section>
-      <PageHeader
-        title={student.data ? t('fees.feesOf', { name: student.data.full_name }) : t('nav.fees')}
-      />
-      {student.data && <FeesBody studentId={id} studentName={student.data.full_name} />}
-      {student.isPending && <Skeleton lines={3} />}
-    </section>
-  );
+  return <Navigate to={`/students/${id}?tab=fees`} replace />;
 }
 
 /** Student/parent: /fees for the selected child. */

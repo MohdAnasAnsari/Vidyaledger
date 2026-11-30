@@ -98,7 +98,7 @@ export function ClaimsPage() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <Link
-                  to={`/students/${c.student_id}/fees`}
+                  to={`/students/${c.student_id}?tab=fees`}
                   className="font-semibold text-indigo-700"
                 >
                   {c.student_name}

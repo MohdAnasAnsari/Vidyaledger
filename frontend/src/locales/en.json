@@ -11,7 +11,17 @@
     "waking": "Waking up the server… this can take up to a minute.",
     "connected": "Server connected",
     "unreachable": "Can't reach the server.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "wakingTitle": "Waking up the server",
+    "wakingText": "The free server sleeps when nobody uses it. It is starting now; this usually takes about a minute.",
+    "slowTitle": "Taking longer than usual",
+    "slowText": "Still trying in the background. You can wait, or tap Retry to restart the timer.",
+    "wakingShort": "Server is waking up… {{time}}",
+    "slowShort": "Server is taking longer than usual.",
+    "timeLeft": "About {{time}} left",
+    "progress": "Server start-up progress",
+    "loginWhenReady": "You'll be logged in automatically as soon as the server is ready.",
+    "offline": "You're offline. Connect to the internet and try again."
   },
   "notFound": {
     "title": "Page not found",
@@ -99,7 +109,8 @@
     "changePassword": "Change password",
     "changePin": "Change PIN",
     "logout": "Log out",
-    "academics": "Classes & subjects"
+    "academics": "Classes & subjects",
+    "settingsAndLogo": "Settings & school logo"
   },
   "teachers": {
     "name": "Full name",
@@ -155,7 +166,20 @@
     "hide": "Hide",
     "rotate": "Rotate secret",
     "rotateConfirm": "Create a new secret? The form stops working until you paste the new secret into the Apps Script.",
-    "secretRotated": "New secret created"
+    "secretRotated": "New secret created",
+    "logo": "School logo",
+    "logoAlt": "Current school logo",
+    "logoHelp": "Shown at the top of the app for everyone in your school, and printed on fee invoices. Any photo works; big ones are resized automatically.",
+    "logoUpload": "Upload logo",
+    "logoChange": "Change logo",
+    "logoRemove": "Remove logo",
+    "logoRemoveConfirm": "Remove the school logo? The app shows the VidyaLedger logo again and invoices print without a logo.",
+    "logoSaved": "Logo updated",
+    "logoRemoved": "Logo removed",
+    "logoNotImage": "That file isn't a picture. Choose a PNG or JPG image.",
+    "logoHintTitle": "Add your school logo",
+    "logoHintText": "It appears at the top of the app for teachers and parents, and on fee invoices.",
+    "logoHintLater": "Not now"
   },
   "weekdays": {
     "MON": "Mon",
@@ -233,7 +257,13 @@
     "subjectsChanged": "Subjects updated (from next month)",
     "markLeft": "Mark as left",
     "leaveConfirm": "Mark {{name}} as left? Fees stop after the leaving month.",
-    "classChangeHint": "Fees for the new class apply from next month."
+    "classChangeHint": "Fees for the new class apply from next month.",
+    "sections": "Student sections",
+    "tab": {
+      "profile": "Details",
+      "fees": "Fees",
+      "attendance": "Attendance"
+    }
   },
   "intake": {
     "title": "Admission queue",
@@ -366,7 +396,8 @@
     "ended": "Ended",
     "stop": "Stop this fee",
     "stopConfirm": "Stop charging {{name}} after {{month}}?",
-    "maxPerMonth": "A student taking every subject pays {{amount}} per month."
+    "maxPerMonth": "A student taking every subject pays {{amount}} per month.",
+    "severalClassFees": "You can add more than one fee for everyone (e.g. Tuition fee and Computer lab): give each a different name. To change an amount, use \"Change amount\"."
   },
   "notifications": {
     "title": "Notifications",
@@ -501,7 +532,10 @@
     "line": "{{amount}} · paid {{paid}}",
     "totalPending": "All months pending: {{amount}}",
     "nothingPending": "Nothing pending",
-    "addedByName": "Added by {{name}}"
+    "addedByName": "Added by {{name}}",
+    "month": "Month",
+    "sectionTitle": "Class-wise fees",
+    "sectionHint": "Choose a class and a month to see who has paid. Tap a student for full details."
   },
   "dashboard": {
     "feesFor": "Fees for {{month}}: collected",

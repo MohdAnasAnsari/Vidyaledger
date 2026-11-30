@@ -11,27 +11,64 @@ interface DialogProps {
   children: ReactNode;
 }
 
-/** Bottom sheet on phones, centred dialog on wider screens. */
+const coarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
+
+/**
+ * Bottom sheet on phones, centred dialog on wider screens.
+ *
+ * Phones: the header (title + close) stays put while the body scrolls, and the sheet sits
+ * above the on-screen keyboard (see lib/mobile.ts). It doesn't focus a field on open, so
+ * the keyboard doesn't cover the form before the person has seen it.
+ */
 export function Dialog({ open, onOpenChange, title, description, children }: DialogProps) {
+  const { t } = useTranslation();
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-slate-900/50" />
         <RadixDialog.Content
-          className="fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
-          aria-describedby={description ? undefined : undefined}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            const content = event.currentTarget as HTMLElement;
+            const first = coarsePointer()
+              ? null
+              : content.querySelector<HTMLElement>(
+                  '[data-dialog-body] input:not([type=hidden]), [data-dialog-body] textarea, [data-dialog-body] select',
+                );
+            (first ?? content).focus();
+          }}
+          className="fixed inset-x-0 bottom-[var(--kb-inset,0px)] z-50 flex max-h-[calc(100dvh-var(--kb-inset,0px)-1rem)] flex-col rounded-t-2xl bg-white shadow-xl focus:outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[90dvh] sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
         >
-          <RadixDialog.Title className="text-lg font-semibold text-slate-900">
-            {title}
-          </RadixDialog.Title>
-          {description ? (
-            <RadixDialog.Description className="mt-1 text-sm text-slate-600">
-              {description}
-            </RadixDialog.Description>
-          ) : (
-            <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
-          )}
-          <div className="mt-4">{children}</div>
+          <div className="shrink-0 border-b border-slate-100 px-5 pt-2 pb-3 sm:pt-4">
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden"
+            />
+            <div className="flex items-start justify-between gap-3">
+              <RadixDialog.Title className="pt-2 text-lg font-semibold text-slate-900">
+                {title}
+              </RadixDialog.Title>
+              <RadixDialog.Close
+                aria-label={t('common.close')}
+                className="-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <span aria-hidden="true">×</span>
+              </RadixDialog.Close>
+            </div>
+            {description ? (
+              <RadixDialog.Description className="mt-1 text-sm text-slate-600">
+                {description}
+              </RadixDialog.Description>
+            ) : (
+              <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
+            )}
+          </div>
+          <div
+            data-dialog-body
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] [scroll-padding-bottom:1rem]"
+          >
+            {children}
+          </div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

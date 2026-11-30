@@ -1,8 +1,9 @@
+import * as Tabs from '@radix-ui/react-tabs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast';
 import {
@@ -19,7 +20,9 @@ import { ApiError, api } from '../../lib/api';
 import { downloadFile } from '../../lib/download';
 import { formatDate, todayIST } from '../../lib/format';
 import { useClasses } from '../academics/api';
-import { useMe } from '../auth/useAuth';
+import { AttendanceMonth } from '../attendance/StudentAttendancePage';
+import { useFeature, useMe } from '../auth/useAuth';
+import { FeesBody } from '../fees/StudentFeesPage';
 import { useStudent, type Student, type StudentCreated } from './api';
 import { cleanPhone } from './form';
 import { PinDialog } from './PinDialog';
@@ -232,10 +235,13 @@ function LeaveDialog({ student, onClose }: { student: Student; onClose: () => vo
 }
 
 type Open = 'edit' | 'subjects' | 'leave' | 'reset' | 'anonymize' | null;
+type StudentTab = 'profile' | 'fees' | 'attendance';
 
 export function StudentDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const [params, setParams] = useSearchParams();
+  const attendanceOn = useFeature('attendance_students');
   const me = useMe();
   const student = useStudent(id);
   const queryClient = useQueryClient();
@@ -285,74 +291,116 @@ export function StudentDetailPage() {
   if (student.isError)
     return <ErrorBanner message={t('common.loadFailed')} onRetry={() => void student.refetch()} />;
   const s = student.data;
+  const tabs: StudentTab[] = attendanceOn ? ['profile', 'fees', 'attendance'] : ['profile', 'fees'];
+  const requested = params.get('tab') as StudentTab | null;
+  const tab: StudentTab = requested && tabs.includes(requested) ? requested : 'profile';
 
   return (
     <section className="space-y-4">
-      <PageHeader title={s.full_name} action={<StatusBadge status={s.status} />} />
-      <Card>
-        <dl className="divide-y divide-slate-100">
-          <Row label={t('students.class')}>
-            {s.class_label}
-            {s.roll_no !== null && ` · #${String(s.roll_no)}`}
-          </Row>
-          <Row label={t('students.fatherName')}>{s.father_name}</Row>
-          <Row label={t('students.fatherPhone')}>{s.father_phone}</Row>
-          {s.student_phone && <Row label={t('students.studentPhone')}>{s.student_phone}</Row>}
-          <Row label={t('students.joinDate')}>{formatDate(s.join_date)}</Row>
-          {s.leave_date && <Row label={t('students.leaveDate')}>{formatDate(s.leave_date)}</Row>}
-          {s.dob && <Row label={t('students.dob')}>{formatDate(s.dob)}</Row>}
-          <Row label={t('students.subjects')}>
-            {s.subjects.length ? s.subjects.map((x) => x.name).join(', ') : '—'}
-          </Row>
-          <Row label={t('students.addedBy')}>
-            {s.created_by_name ?? '—'}
-            {s.source === 'GOOGLE_FORM' ? ` · ${t('students.viaForm')}` : ''}
-          </Row>
-        </dl>
-      </Card>
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to={`/students/${s.id}/fees`}
-          className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-        >
-          {t('nav.fees')}
-        </Link>
-        {s.status !== 'LEFT' && (
-          <Button variant="secondary" onClick={() => setOpen('edit')}>
-            {t('common.edit')}
-          </Button>
-        )}
-        {s.status === 'PENDING' && (
-          <Button busy={activate.isPending} onClick={() => activate.mutate()}>
-            {t('students.activate')}
-          </Button>
-        )}
-        {s.status === 'ACTIVE' && (
-          <Button variant="secondary" onClick={() => setOpen('reset')}>
-            {t('students.resetPin')}
-          </Button>
-        )}
-        {isHM && s.status === 'ACTIVE' && (
-          <>
-            <Button variant="secondary" onClick={() => setOpen('subjects')}>
-              {t('students.changeSubjects')}
-            </Button>
-            <Button variant="danger" onClick={() => setOpen('leave')}>
-              {t('students.markLeft')}
-            </Button>
-          </>
-        )}
-        {isHM && (
-          <Button variant="secondary" busy={exporting} onClick={() => void exportData()}>
-            {t('privacy.export')}
-          </Button>
-        )}
-        {isHM && s.status === 'LEFT' && !s.full_name.startsWith('Former student #') && (
-          <Button variant="danger" onClick={() => setOpen('anonymize')}>
-            {t('privacy.anonymize')}
-          </Button>
-        )}
+      <div>
+        <PageHeader title={s.full_name} action={<StatusBadge status={s.status} />} />
+        <p className="-mt-3 text-sm text-slate-600">
+          {t('students.class')} {s.class_label}
+          {s.roll_no !== null && ` · ${t('students.rollShort')} ${String(s.roll_no)}`}
+          {` · ${t('students.fatherShort')} ${s.father_name}`}
+        </p>
       </div>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => {
+          const next = new URLSearchParams(params);
+          if (value === 'profile') next.delete('tab');
+          else next.set('tab', value);
+          setParams(next, { replace: true });
+        }}
+      >
+        <Tabs.List
+          aria-label={t('students.sections')}
+          className={`mb-4 grid rounded-xl bg-slate-200 p-1 ${
+            tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+          }`}
+        >
+          {tabs.map((v) => (
+            <Tabs.Trigger
+              key={v}
+              value={v}
+              className="min-h-11 rounded-lg text-sm font-semibold text-slate-700 data-[state=active]:bg-white data-[state=active]:text-indigo-800 data-[state=active]:shadow"
+            >
+              {t(`students.tab.${v}`)}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        <Tabs.Content value="fees">
+          <FeesBody studentId={s.id} studentName={s.full_name} />
+        </Tabs.Content>
+        {attendanceOn && (
+          <Tabs.Content value="attendance">
+            <AttendanceMonth studentId={s.id} initialMonth={params.get('month')} />
+          </Tabs.Content>
+        )}
+        <Tabs.Content value="profile" className="space-y-4">
+          <Card>
+            <dl className="divide-y divide-slate-100">
+              <Row label={t('students.class')}>
+                {s.class_label}
+                {s.roll_no !== null && ` · #${String(s.roll_no)}`}
+              </Row>
+              <Row label={t('students.fatherName')}>{s.father_name}</Row>
+              <Row label={t('students.fatherPhone')}>{s.father_phone}</Row>
+              {s.student_phone && <Row label={t('students.studentPhone')}>{s.student_phone}</Row>}
+              <Row label={t('students.joinDate')}>{formatDate(s.join_date)}</Row>
+              {s.leave_date && (
+                <Row label={t('students.leaveDate')}>{formatDate(s.leave_date)}</Row>
+              )}
+              {s.dob && <Row label={t('students.dob')}>{formatDate(s.dob)}</Row>}
+              <Row label={t('students.subjects')}>
+                {s.subjects.length ? s.subjects.map((x) => x.name).join(', ') : '—'}
+              </Row>
+              <Row label={t('students.addedBy')}>
+                {s.created_by_name ?? '—'}
+                {s.source === 'GOOGLE_FORM' ? ` · ${t('students.viaForm')}` : ''}
+              </Row>
+            </dl>
+          </Card>
+          <div className="flex flex-wrap gap-2">
+            {s.status !== 'LEFT' && (
+              <Button variant="secondary" onClick={() => setOpen('edit')}>
+                {t('common.edit')}
+              </Button>
+            )}
+            {s.status === 'PENDING' && (
+              <Button busy={activate.isPending} onClick={() => activate.mutate()}>
+                {t('students.activate')}
+              </Button>
+            )}
+            {s.status === 'ACTIVE' && (
+              <Button variant="secondary" onClick={() => setOpen('reset')}>
+                {t('students.resetPin')}
+              </Button>
+            )}
+            {isHM && s.status === 'ACTIVE' && (
+              <>
+                <Button variant="secondary" onClick={() => setOpen('subjects')}>
+                  {t('students.changeSubjects')}
+                </Button>
+                <Button variant="danger" onClick={() => setOpen('leave')}>
+                  {t('students.markLeft')}
+                </Button>
+              </>
+            )}
+            {isHM && (
+              <Button variant="secondary" busy={exporting} onClick={() => void exportData()}>
+                {t('privacy.export')}
+              </Button>
+            )}
+            {isHM && s.status === 'LEFT' && !s.full_name.startsWith('Former student #') && (
+              <Button variant="danger" onClick={() => setOpen('anonymize')}>
+                {t('privacy.anonymize')}
+              </Button>
+            )}
+          </div>
+        </Tabs.Content>
+      </Tabs.Root>
 
       {open === 'edit' && <EditDialog student={s} onClose={() => setOpen(null)} />}
       {open === 'subjects' && <SubjectsDialog student={s} onClose={() => setOpen(null)} />}

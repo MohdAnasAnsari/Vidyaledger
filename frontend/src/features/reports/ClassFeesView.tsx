@@ -13,10 +13,10 @@ import {
   Select,
   Skeleton,
 } from '../../components/ui';
+import { MonthSelect } from '../../components/MonthSelect';
 import { api } from '../../lib/api';
-import { currentMonthIST, formatINR, formatMonth } from '../../lib/format';
+import { currentMonthIST, formatINR } from '../../lib/format';
 import { useClasses } from '../academics/api';
-import { shiftMonth } from '../attendance/api';
 import type { ClassFees, FeeViewStatus } from './api';
 
 const FILTERS: (FeeViewStatus | '')[] = ['', 'DUE', 'PARTIAL', 'PAID', 'NONE', 'WAIVED'];
@@ -69,7 +69,7 @@ export function ClassFeesView() {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label={t('students.class')}>
           {(id) => (
             <Select
@@ -89,49 +89,41 @@ export function ClassFeesView() {
             </Select>
           )}
         </Field>
-        <Field label={t('classFees.addedBy')}>
+        <Field label={t('classFees.month')}>
           {(id) => (
-            <Select
+            <MonthSelect
               id={id}
-              value={addedBy}
-              onChange={(e) => {
-                setAddedBy(e.target.value);
+              value={month}
+              onChange={(m) => {
+                setMonth(m);
                 reset();
               }}
-            >
-              <option value="">{t('classFees.anyone')}</option>
-              {data?.added_by_options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </Select>
+            />
           )}
         </Field>
-      </div>
-      <div className="flex items-center justify-between">
-        <Button
-          variant="secondary"
-          aria-label={t('common.previous')}
-          onClick={() => {
-            setMonth(shiftMonth(month, -1));
-            reset();
-          }}
-        >
-          ‹
-        </Button>
-        <p className="font-semibold">{formatMonth(month)}</p>
-        <Button
-          variant="secondary"
-          aria-label={t('common.next')}
-          disabled={month >= currentMonthIST()}
-          onClick={() => {
-            setMonth(shiftMonth(month, 1));
-            reset();
-          }}
-        >
-          ›
-        </Button>
+        {(data?.added_by_options.length ?? 0) > 1 && (
+          <div className="col-span-2 sm:col-span-1">
+            <Field label={t('classFees.addedBy')}>
+              {(id) => (
+                <Select
+                  id={id}
+                  value={addedBy}
+                  onChange={(e) => {
+                    setAddedBy(e.target.value);
+                    reset();
+                  }}
+                >
+                  <option value="">{t('classFees.anyone')}</option>
+                  {data?.added_by_options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+        )}
       </div>
       <div
         role="group"
@@ -188,7 +180,7 @@ export function ClassFeesView() {
             <ul className="space-y-2">
               {data.items.map((row) => (
                 <li key={row.student_id}>
-                  <Link to={`/students/${row.student_id}/fees`} className="block">
+                  <Link to={`/students/${row.student_id}?tab=fees`} className="block">
                     <Card className="hover:border-indigo-300">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -257,6 +249,7 @@ export function ClassFeesPage() {
   return (
     <section className="space-y-4">
       <PageHeader title={t('classFees.title')} />
+      <p className="-mt-2 text-sm text-slate-600">{t('classFees.sectionHint')}</p>
       <ClassFeesView />
     </section>
   );

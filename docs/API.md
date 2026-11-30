@@ -53,7 +53,7 @@ Tests: `backend/tests/test_health.py`.
 | `POST /auth/refresh` | cookie | Rotates the refresh cookie and returns a new access token + `user`. 401 `REFRESH_MISSING` / `REFRESH_INVALID` / `REFRESH_EXPIRED` / `REFRESH_REUSED` (family revoked) / `REFRESH_RACE` (retry once) |
 | `POST /auth/logout` | cookie | Revokes the refresh family, clears the cookie. 204 |
 | `POST /auth/change-secret` | any signed-in user | `{current_secret, new_secret}`. Students: 6-digit PIN, not trivial. Staff: ≥ 8 chars. Returns a fresh token pair. 422 `CURRENT_SECRET_WRONG` / `PIN_INVALID` / `PIN_TOO_SIMPLE` / `PASSWORD_TOO_SHORT` / `SECRET_UNCHANGED` |
-| `GET /me` | any signed-in user | Profile, school, feature flags, linked students (M2). Works even when `must_change_secret` is true |
+| `GET /me` | any signed-in user | Profile, school, `school_logo` (logo version token or null), feature flags, linked students (M2). Works even when `must_change_secret` is true |
 
 While `must_change_secret` is true, every other endpoint returns 403 `SECRET_CHANGE_REQUIRED`.
 
@@ -124,7 +124,7 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 | Method & path | Who | Notes |
 |---|---|---|
 | `GET /fee-items?class_id=&include_closed=` | HM | Active items (ended ones with `include_closed=true`) |
-| `POST /fee-items` | HM | `{class_id, scope: CLASS\|SUBJECT, subject_id?, name?, monthly_amount_paise, effective_from_month (1st of month), replaces_id?}`. `replaces_id` changes an amount: the old item closes the month before. 409 `FEE_ITEM_OVERLAP` |
+| `POST /fee-items` | HM | `{class_id, scope: CLASS\|SUBJECT, subject_id?, name?, monthly_amount_paise, effective_from_month (1st of month), replaces_id?}`. `replaces_id` changes an amount: the old item closes the month before. 409 `FEE_ITEM_OVERLAP` (`details.existing_name`) when the same subject, or a class-wide item with the same name, is already active then. Several class-wide items with different names may coexist and add up |
 | `POST /fee-items/{id}/close` | HM | `{effective_to_month}`: stop charging after that month |
 | `GET /students/{id}/dues` | staff; student login (linked) | `{dues[] (newest first, with lines), total_pending_paise, credit_paise, missing_months[]}`. Generates the current month if missing |
 | `PATCH /dues/{id}/override` | HM | `{final_amount_paise, reason}`. Audited. 422 `OVERRIDE_BELOW_PAID` |
@@ -140,7 +140,9 @@ All intake endpoints except the webhook return 403 `FEATURE_DISABLED` when `goog
 | `GET /invoices/{id}` | staff; student login (linked) | Metadata and `pdf_ready` |
 | `GET /invoices/{id}/link?download=` | staff; student login (linked) | `{url, expires_in: 300, file_name}`, a presigned URL for inline view or attachment. 409 `PDF_PENDING` |
 | `POST /invoices/{id}/regenerate` | HM | Re-render now |
-| `POST /settings/logo` | HM | multipart `file`: PNG/JPEG ≤ 1 MB |
+| `POST /settings/logo` | HM | multipart `file`: PNG/JPEG ≤ 1 MB (the app shrinks photos to 512 px first). Each upload gets a new storage key |
+| `DELETE /settings/logo` | HM | Removes the logo (app header falls back to the VidyaLedger logo; invoices print without one) |
+| `GET /school/logo?v=` | any signed-in user | The logo image for the app header. `v` = `/me` `school_logo`; a matching `v` is cacheable for a year. 404 when none |
 
 ## Internal jobs (M3, `X-Job-Token`)
 

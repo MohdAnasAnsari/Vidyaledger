@@ -8,6 +8,8 @@
  *   show the "waking up server" state while Render's free tier cold-starts.
  */
 
+import { markServerReady, reportServerWaking } from './serverWake';
+
 export const API_BASE = '/api/v1';
 
 export interface ApiErrorBody {
@@ -105,6 +107,7 @@ async function toApiError(response: Response): Promise<ApiError> {
       // not JSON: proxy page
     }
     if (!body.error?.code) {
+      reportServerWaking();
       return new ApiError(response.status, 'SERVER_WAKING', 'The server is waking up.');
     }
   }
@@ -135,8 +138,9 @@ async function rawFetch(path: string, options: RequestOptions): Promise<Response
   let body: BodyInit | undefined;
   if (options.body instanceof FormData) body = options.body;
   else if (options.body !== undefined) body = JSON.stringify(options.body);
+  let response: Response;
   try {
-    return await fetch(buildUrl(path, options.query), {
+    response = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
       body,
@@ -145,8 +149,11 @@ async function rawFetch(path: string, options: RequestOptions): Promise<Response
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    reportServerWaking();
     throw new ApiError(0, 'SERVER_WAKING', 'Cannot reach the server.');
   }
+  if (![502, 503, 504].includes(response.status)) markServerReady();
+  return response;
 }
 
 /** Renew the access token from the refresh cookie. Single-flight. Returns success. */

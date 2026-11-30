@@ -1,35 +1,30 @@
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { Button, Spinner } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import { ServerStatus } from '../features/health/ServerStatus';
 import type { Role } from '../features/auth/types';
 import { NotFoundPage } from './NotFoundPage';
 
-export function Splash({ waking, onRetry }: { waking?: boolean; onRetry?: () => void }) {
+/** Start-up screen while the session is restored; shows the wake-up countdown if needed. */
+export function Splash() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
       <img src="/logo.svg" alt="" width={64} height={64} className="h-16 w-16 rounded-2xl" />
-      <Spinner />
-      <p role="status" className="max-w-xs text-slate-700">
-        {waking ? t('server.waking') : t('server.connecting')}
-      </p>
-      {waking && onRetry ? (
-        <Button variant="secondary" onClick={onRetry}>
-          {t('server.retry')}
-        </Button>
-      ) : null}
+      <p className="text-xl font-bold">{t('app.name')}</p>
+      <div className="w-full max-w-sm text-left">
+        <ServerStatus />
+      </div>
     </div>
   );
 }
 
 /** Signed-in only. Sends users who must change their PIN/password to that screen first. */
 export function RequireAuth() {
-  const { status, me, retryBoot, studentId } = useAuth();
+  const { status, me, studentId } = useAuth();
   const location = useLocation();
 
-  if (status === 'loading') return <Splash />;
-  if (status === 'waking') return <Splash waking onRetry={retryBoot} />;
+  if (status === 'loading' || status === 'waking') return <Splash />;
   if (status === 'anonymous' || !me) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }

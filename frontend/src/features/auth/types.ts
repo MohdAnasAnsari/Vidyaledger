@@ -20,6 +20,8 @@ export interface Me {
   phone: string;
   must_change_secret: boolean;
   school: SchoolBrief;
+  /** Version token of the school's logo (GET /school/logo?v=…); null/absent = none. */
+  school_logo?: string | null;
   feature_flags: Record<string, boolean>;
   students: LinkedStudent[];
 }
