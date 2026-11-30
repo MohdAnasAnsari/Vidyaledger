@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Card } from '../components/ui';
@@ -76,6 +77,55 @@ function ChildCard() {
   );
 }
 
+const LOGO_HINT_KEY = 'vidyaledger.logoHintHidden';
+
+function readHidden(): boolean {
+  try {
+    return localStorage.getItem(LOGO_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** HM only, until a logo is uploaded: where to set the school's logo. */
+function LogoSetupCard() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const [hidden, setHidden] = useState(readHidden);
+  if (me.school_logo || hidden) return null;
+  return (
+    <Card className="flex items-start gap-3 border-indigo-200 bg-indigo-50">
+      <Icon name="image" className="mt-0.5 h-6 w-6 shrink-0 text-indigo-700" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-indigo-950">{t('settings.logoHintTitle')}</p>
+        <p className="text-sm text-indigo-900">{t('settings.logoHintText')}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link
+            to="/settings#logo"
+            className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+          >
+            {t('settings.logoUpload')}
+          </Link>
+          <button
+            type="button"
+            className="min-h-11 rounded-lg px-3 font-medium text-indigo-800 hover:bg-indigo-100"
+            onClick={() => {
+              setHidden(true);
+              try {
+                localStorage.setItem(LOGO_HINT_KEY, '1');
+              } catch {
+                // storage blocked: hidden for this visit only
+              }
+            }}
+          >
+            {t('settings.logoHintLater')}
+          </button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function HomePage() {
   const { t } = useTranslation();
   const me = useMe();
@@ -93,6 +143,7 @@ export function HomePage() {
       <InstallAppCard />
       {me.role === 'TEACHER' && <CheckInCard />}
       {me.role === 'TEACHER' && <TodayClassesCard />}
+      {me.role === 'HEADMASTER' && <LogoSetupCard />}
       {me.role === 'HEADMASTER' && <HmDashboard />}
       {me.role === 'TEACHER' && <QuickLinks links={STAFF_LINKS} />}
       {me.role === 'HEADMASTER' && <QuickLinks links={HM_LINKS} />}

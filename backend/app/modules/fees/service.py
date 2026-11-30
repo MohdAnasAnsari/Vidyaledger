@@ -82,8 +82,13 @@ def _get_item(session: Session, item_id: uuid.UUID) -> FeeItem:
 
 
 def _overlapping(
-    session: Session, data: FeeItemIn, *, exclude_id: uuid.UUID | None
+    session: Session, data: FeeItemIn, name: str, *, exclude_id: uuid.UUID | None
 ) -> FeeItem | None:
+    """An item that would bill the same thing twice in some month.
+
+    One item per subject at a time. Class-wide items may coexist (e.g. Tuition fee and
+    Computer lab) as long as their names differ; `compute_lines` adds them all up.
+    """
     stmt = select(FeeItem).where(
         FeeItem.class_id == data.class_id,
         FeeItem.scope == data.scope,
@@ -91,9 +96,13 @@ def _overlapping(
         (FeeItem.effective_to_month.is_(None))
         | (FeeItem.effective_to_month >= data.effective_from_month),
     )
-    stmt = stmt.where(
-        FeeItem.subject_id == data.subject_id if data.subject_id else FeeItem.subject_id.is_(None)
-    )
+    if data.subject_id:
+        stmt = stmt.where(FeeItem.subject_id == data.subject_id)
+    else:
+        stmt = stmt.where(
+            FeeItem.subject_id.is_(None),
+            func.lower(func.trim(FeeItem.name)) == name.strip().lower(),
+        )
     if exclude_id:
         stmt = stmt.where(FeeItem.id != exclude_id)
     return session.scalar(stmt.limit(1))
@@ -145,9 +154,13 @@ def create_item(session: Session, actor: Actor, data: FeeItemIn) -> FeeItem:
         )
         session.flush()
 
-    if _overlapping(session, data, exclude_id=data.replaces_id) is not None:
+    existing = _overlapping(session, data, name, exclude_id=data.replaces_id)
+    if existing is not None:
+        tail = "." if data.scope is FeeScope.SUBJECT else ", or give the new fee another name."
         raise Conflict(
-            "An overlapping fee item exists. Change its amount instead.", code="FEE_ITEM_OVERLAP"
+            f"'{existing.name}' is already set for this class. Use 'Change amount' on it{tail}",
+            code="FEE_ITEM_OVERLAP",
+            details={"existing_id": str(existing.id), "existing_name": existing.name},
         )
     item = FeeItem(
         school_id=current_tenant(session),

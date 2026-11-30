@@ -1,9 +1,10 @@
 import * as Switch from '@radix-ui/react-switch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Dialog } from '../../components/Dialog';
+import { ConfirmDialog, Dialog } from '../../components/Dialog';
+import { Icon } from '../../components/icons';
 import { useToast } from '../../components/toast';
 import {
   Badge,
@@ -18,8 +19,9 @@ import {
 } from '../../components/ui';
 import { ApiError, api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { useAuth } from '../auth/useAuth';
+import { useAuth, useMe } from '../auth/useAuth';
 import { IntakeConfigCard } from './IntakeConfigCard';
+import { prepareLogo, useSchoolLogo } from './logo';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
 const FLAG_KEYS = [
@@ -209,6 +211,112 @@ function SchoolForm({ settings }: { settings: Settings }) {
   );
 }
 
+/** Logo shown in the app header for everyone in the school and printed on invoices. */
+function LogoCard() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const { reloadMe } = useAuth();
+  const logo = useSchoolLogo();
+  const me = useMe();
+  const hasLogo = Boolean(me.school_logo);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const showError = (e: unknown) =>
+    toast.show(
+      e instanceof ApiError || e instanceof Error ? e.message : t('common.unexpectedError'),
+      'error',
+    );
+  const refresh = async () => {
+    await reloadMe();
+    await queryClient.invalidateQueries({ queryKey: ['settings'] });
+  };
+
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      let image: Blob;
+      try {
+        image = await prepareLogo(file);
+      } catch {
+        throw new Error(t('settings.logoNotImage'));
+      }
+      const body = new FormData();
+      body.append('file', image, image.type === 'image/png' ? 'logo.png' : 'logo.jpg');
+      return api.post('/settings/logo', body);
+    },
+    onSuccess: async () => {
+      toast.show(t('settings.logoSaved'));
+      await refresh();
+    },
+    onError: showError,
+  });
+  const remove = useMutation({
+    mutationFn: () => api.del('/settings/logo'),
+    onSuccess: async () => {
+      setConfirmRemove(false);
+      toast.show(t('settings.logoRemoved'));
+      await refresh();
+    },
+    onError: showError,
+  });
+
+  return (
+    <div id="logo" className="scroll-mt-24">
+      <Card className="space-y-3">
+        <h2 className="font-semibold">{t('settings.logo')}</h2>
+        <div className="flex items-center gap-4">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {logo ? (
+              <img
+                src={logo}
+                alt={t('settings.logoAlt')}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <Icon name="image" className="h-8 w-8 text-slate-400" />
+            )}
+          </div>
+          <p className="text-sm text-slate-600">{t('settings.logoHelp')}</p>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/*"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ''; // picking the same file again still triggers a change
+            if (file) upload.mutate(file);
+          }}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button busy={upload.isPending} onClick={() => fileInput.current?.click()}>
+            {hasLogo ? t('settings.logoChange') : t('settings.logoUpload')}
+          </Button>
+          {hasLogo && (
+            <Button variant="ghost" className="text-red-700" onClick={() => setConfirmRemove(true)}>
+              {t('settings.logoRemove')}
+            </Button>
+          )}
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirmRemove}
+        onOpenChange={setConfirmRemove}
+        title={t('settings.logoRemove')}
+        confirmLabel={t('settings.logoRemove')}
+        danger
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate()}
+      >
+        {t('settings.logoRemoveConfirm')}
+      </ConfirmDialog>
+    </div>
+  );
+}
+
 function FlagsCard() {
   const { t } = useTranslation();
   const onError = useErrorToast();
@@ -354,6 +462,7 @@ export function SettingsPage() {
   return (
     <section className="space-y-4">
       <PageHeader title={t('more.settings')} />
+      <LogoCard />
       {settings.isPending && <Skeleton lines={4} />}
       {settings.isError && (
         <ErrorBanner message={t('common.loadFailed')} onRetry={() => void settings.refetch()} />

@@ -228,7 +228,7 @@ def test_logo_upload_checks_the_file_type(client: TestClient, db: Session) -> No
         "/api/v1/settings/logo", files={"file": ("logo.png", png, "image/png")}, headers=world.hm
     )
     assert ok.status_code == 200, ok.text
-    assert ok.json()["logo_path"].endswith("/logo.png")
+    assert ok.json()["logo_path"].endswith(".png")
     fake = client.post(
         "/api/v1/settings/logo",
         files={"file": ("logo.png", b"MZ\x90\x00 not an image", "image/png")},
@@ -236,3 +236,37 @@ def test_logo_upload_checks_the_file_type(client: TestClient, db: Session) -> No
     )
     assert fake.status_code == 422
     assert fake.json()["error"]["code"] == "FILE_TYPE_NOT_ALLOWED"
+
+
+def test_logo_is_shown_to_every_role_and_can_be_removed(client: TestClient, db: Session) -> None:
+    world = fee_world(db)
+    teacher = world.cast.headers(Role.TEACHER)
+    assert client.get("/api/v1/me", headers=teacher).json()["school_logo"] is None
+    assert client.get("/api/v1/school/logo", headers=teacher).status_code == 404
+
+    png = b"\x89PNG\r\n\x1a\n" + b"1" * 64
+    client.post(
+        "/api/v1/settings/logo", files={"file": ("a.png", png, "image/png")}, headers=world.hm
+    )
+    version = client.get("/api/v1/me", headers=teacher).json()["school_logo"]
+    assert version
+    assert version.endswith(".png")
+    logo = client.get("/api/v1/school/logo", params={"v": version}, headers=teacher)
+    assert logo.status_code == 200
+    assert logo.content == png
+    assert logo.headers["content-type"] == "image/png"
+    assert "immutable" in logo.headers["cache-control"]
+    stale = client.get("/api/v1/school/logo", params={"v": "old.png"}, headers=teacher)
+    assert stale.headers["cache-control"] == "private, no-cache"
+
+    # A new upload changes the version, so cached copies of the old logo aren't reused.
+    client.post(
+        "/api/v1/settings/logo", files={"file": ("b.png", png, "image/png")}, headers=world.hm
+    )
+    assert client.get("/api/v1/me", headers=teacher).json()["school_logo"] != version
+
+    removed = client.delete("/api/v1/settings/logo", headers=world.hm)
+    assert removed.status_code == 200
+    assert removed.json()["logo_path"] is None
+    assert client.get("/api/v1/me", headers=teacher).json()["school_logo"] is None
+    assert client.get("/api/v1/school/logo", headers=teacher).status_code == 404

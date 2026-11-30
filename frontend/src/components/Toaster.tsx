@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={api}>
-      <Toast.Provider swipeDirection="down" duration={4000}>
+      <Toast.Provider swipeDirection="up" duration={4000}>
         {children}
         {items.map((item) => (
           <Toast.Root
@@ -39,7 +39,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <Toast.Description>{item.message}</Toast.Description>
           </Toast.Root>
         ))}
-        <Toast.Viewport className="fixed inset-x-0 bottom-20 z-[60] mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none" />
+        {/* Top of the screen: at the bottom, messages covered the form and the keyboard. */}
+        <Toast.Viewport className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[60] mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none" />
       </Toast.Provider>
     </ToastContext.Provider>
   );

@@ -9,9 +9,21 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* scrollIntoView keeps fields clear of the sticky header and the bottom tab bar. */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 6rem;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
   }
+}
+
+/* Typing on a phone (lib/mobile.ts): the tab bar would sit on the keyboard; hide it. */
+html.kb-open [data-bottom-nav] {
+  display: none;
+}
+
+html.kb-open [data-shell-main] {
+  padding-bottom: 1.5rem;
 }

@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
 import { OFFLINE_MAX_AGE } from './offlineCache';
+import { onServerReady } from './serverWake';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,4 +17,12 @@ export const queryClient = new QueryClient({
     },
     mutations: { retry: false },
   },
+});
+
+// Screens that failed while the server slept load again by themselves once it is up.
+onServerReady(() => {
+  void queryClient.refetchQueries({
+    type: 'active',
+    predicate: (query) => query.state.status === 'error',
+  });
 });

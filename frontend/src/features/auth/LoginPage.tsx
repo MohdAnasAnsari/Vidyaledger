@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Button, Field, Input, Notice } from '../../components/ui';
 import { ApiError } from '../../lib/api';
 import { otherLanguage } from '../../lib/i18n';
+import { isServerReady, whenServerReady } from '../../lib/serverWake';
 import { ServerStatus } from '../health/ServerStatus';
 import type { LoginKind, SchoolBrief } from './types';
 import { useAuth } from './useAuth';
@@ -19,8 +20,6 @@ function normalisePhone(value: string): string {
   return digits;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export function LoginPage() {
   const { t, i18n } = useTranslation();
   const { login } = useAuth();
@@ -28,7 +27,7 @@ export function LoginPage() {
   const [kind, setKind] = useState<LoginKind>('student');
   const [schools, setSchools] = useState<SchoolBrief[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [waking, setWaking] = useState(false);
+  const [waiting, setWaiting] = useState(false);
 
   const schema = z.object({
     phone: z
@@ -50,7 +49,17 @@ export function LoginPage() {
 
   const submit = async (values: FormOut, schoolCode?: string) => {
     setError(null);
-    for (let attempt = 0; attempt < 8; attempt += 1) {
+    if (!navigator.onLine) {
+      setError(t('server.offline'));
+      return;
+    }
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (!isServerReady()) {
+        // Asleep: keep the button busy and log in by itself once the server answers.
+        setWaiting(true);
+        await whenServerReady();
+      }
+      setWaiting(false);
       try {
         const result = await login({
           kind,
@@ -58,7 +67,6 @@ export function LoginPage() {
           secret: values.secret,
           schoolCode,
         });
-        setWaking(false);
         if (result) {
           setSchools(result.chooseSchool);
           return;
@@ -66,17 +74,12 @@ export function LoginPage() {
         void navigate('/', { replace: true });
         return;
       } catch (e) {
-        if (e instanceof ApiError && e.isWaking) {
-          setWaking(true);
-          await sleep(Math.min(2000 * 2 ** attempt, 10_000));
-          continue;
-        }
-        setWaking(false);
+        if (e instanceof ApiError && e.isWaking) continue; // fell asleep again: wait once more
         setError(e instanceof ApiError ? e.message : t('common.unexpectedError'));
         return;
       }
     }
-    setWaking(false);
+    setWaiting(false);
     setError(t('server.unreachable'));
   };
 
@@ -155,7 +158,7 @@ export function LoginPage() {
           )}
         </Field>
 
-        {waking && <Notice>{t('server.waking')}</Notice>}
+        {waiting && <Notice>{t('server.loginWhenReady')}</Notice>}
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
             {error}

@@ -1,80 +1,119 @@
-import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchReadiness } from './api';
+import { Spinner } from '../../components/ui';
+import { formatCountdown, useServerWake, type ServerWake } from '../../lib/serverWake';
 
-// Render's free tier can take about a minute to wake up. 8 retries with capped
-// exponential backoff (1, 2, 4, 8, 15, 15, 15, 15 s) wait roughly 75 s before giving up.
-const MAX_RETRIES = 8;
-const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 15_000);
-
-type Tone = 'pending' | 'ok' | 'error';
-
-const toneClasses: Record<Tone, string> = {
-  pending: 'border-amber-300 bg-amber-50 text-amber-900',
-  ok: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  error: 'border-red-300 bg-red-50 text-red-900',
-};
-
-function StatusCard({
-  tone,
-  compact,
-  children,
-}: {
-  tone: Tone;
-  compact: boolean;
-  children: ReactNode;
-}) {
+function Progress({ wake }: { wake: ServerWake }) {
+  const { t } = useTranslation();
+  const percent = Math.round(wake.progress * 100);
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border ${
-        compact ? 'px-3 py-2 text-sm' : 'min-h-11 px-4 py-3'
-      } ${toneClasses[tone]}`}
+      role="progressbar"
+      aria-label={t('server.progress')}
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="h-1.5 overflow-hidden rounded-full bg-amber-200"
     >
-      {children}
+      <div
+        className="h-full rounded-full bg-amber-500 transition-[width] duration-1000 ease-linear"
+        style={{ width: `${String(percent)}%` }}
+      />
     </div>
   );
 }
 
-/** Pings readiness so a cold-starting server shows "waking up" instead of a blank screen. */
+/**
+ * Server state for the login screen and the start-up splash. The server is pinged as soon
+ * as the app opens (lib/serverWake.ts); if it is asleep, a 1:30 countdown shows here.
+ */
 export function ServerStatus({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: ({ signal }) => fetchReadiness(signal),
-    retry: MAX_RETRIES,
-    retryDelay,
-    staleTime: 30_000,
-  });
+  const wake = useServerWake();
 
-  if (health.isSuccess) {
+  if (wake.phase === 'ready') {
     return (
-      <StatusCard tone="ok" compact={compact}>
-        <span>{t('server.connected')}</span>
-      </StatusCard>
+      <div
+        role="status"
+        className={`flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 ${
+          compact ? 'px-3 py-2 text-sm' : 'px-4 py-3'
+        }`}
+      >
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" />
+        {t('server.connected')}
+      </div>
     );
   }
 
-  if (health.isError) {
+  if (wake.phase !== 'waking') {
     return (
-      <StatusCard tone="error" compact={compact}>
-        <span>{t('server.unreachable')}</span>
-        <button
-          type="button"
-          onClick={() => void health.refetch()}
-          className="min-h-11 rounded-lg bg-red-700 px-4 font-medium text-white hover:bg-red-800"
-        >
-          {t('server.retry')}
-        </button>
-      </StatusCard>
+      <div
+        role="status"
+        className={`flex items-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 ${
+          compact ? 'px-3 py-2 text-sm' : 'px-4 py-3'
+        }`}
+      >
+        <Spinner small />
+        {t('server.connecting')}
+      </div>
     );
   }
 
   return (
-    <StatusCard tone="pending" compact={compact}>
-      <span>{health.failureCount > 0 ? t('server.waking') : t('server.connecting')}</span>
-    </StatusCard>
+    <div
+      role="status"
+      aria-live="polite"
+      className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 font-semibold">
+          <Spinner small />
+          {wake.overdue ? t('server.slowTitle') : t('server.wakingTitle')}
+        </p>
+        {!wake.overdue && (
+          <span
+            className="font-mono text-lg font-bold tabular-nums"
+            aria-label={t('server.timeLeft', { time: formatCountdown(wake.secondsLeft) })}
+          >
+            {formatCountdown(wake.secondsLeft)}
+          </span>
+        )}
+      </div>
+      {!wake.overdue && <Progress wake={wake} />}
+      <p className="text-sm">{wake.overdue ? t('server.slowText') : t('server.wakingText')}</p>
+      {wake.overdue && (
+        <button
+          type="button"
+          onClick={wake.retry}
+          className="min-h-11 rounded-lg bg-amber-600 px-4 font-medium text-white hover:bg-amber-700"
+        >
+          {t('server.retry')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Slim bar under the header when the server fell asleep while the app was open. */
+export function WakeBanner() {
+  const { t } = useTranslation();
+  const wake = useServerWake();
+  if (wake.phase !== 'waking') return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex items-center justify-center gap-3 bg-amber-300 px-4 py-1.5 text-sm font-medium text-amber-950"
+    >
+      <span>
+        {wake.overdue
+          ? t('server.slowShort')
+          : t('server.wakingShort', { time: formatCountdown(wake.secondsLeft) })}
+      </span>
+      {wake.overdue && (
+        <button type="button" onClick={wake.retry} className="min-h-8 underline">
+          {t('server.retry')}
+        </button>
+      )}
+    </div>
   );
 }

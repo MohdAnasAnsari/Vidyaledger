@@ -41,6 +41,8 @@ class MeOut(BaseModel):
     phone: str
     must_change_secret: bool
     school: SchoolBrief
+    # Version token for GET /school/logo?v=…; null = no logo uploaded.
+    school_logo: str | None = None
     feature_flags: dict[str, bool]
     students: list[LinkedStudent] = Field(default_factory=list)
 

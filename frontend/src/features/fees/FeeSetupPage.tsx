@@ -37,15 +37,19 @@ function ItemDialog({
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [scope, setScope] = useState<'CLASS' | 'SUBJECT'>(replacing?.scope ?? 'SUBJECT');
+  const [scope, setScope] = useState<'CLASS' | 'SUBJECT'>(
+    replacing?.scope ?? (cls.subjects.length > 0 ? 'SUBJECT' : 'CLASS'),
+  );
   const [subjectId, setSubjectId] = useState(replacing?.subject_id ?? cls.subjects[0]?.id ?? '');
   const [name, setName] = useState(replacing?.name ?? '');
   const [amount, setAmount] = useState(
     replacing ? String(replacing.monthly_amount_paise / 100) : '',
   );
   const [from, setFrom] = useState(replacing ? nextMonth() : currentMonthIST());
+  const [error, setError] = useState<string | null>(null);
   const paise = parseRupeesToPaise(amount);
   const save = useMutation({
+    onMutate: () => setError(null),
     mutationFn: () =>
       api.post('/fee-items', {
         class_id: cls.id,
@@ -61,8 +65,8 @@ function ItemDialog({
       await queryClient.invalidateQueries({ queryKey: ['fee-items'] });
       onClose();
     },
-    onError: (e) =>
-      toast.show(e instanceof ApiError ? e.message : t('common.unexpectedError'), 'error'),
+    // Shown inside the sheet, next to the fields it is about.
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.unexpectedError')),
   });
 
   return (
@@ -130,6 +134,11 @@ function ItemDialog({
             <Input id={id} type="month" value={from} onChange={(e) => setFrom(e.target.value)} />
           )}
         </Field>
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        )}
         <Button
           block
           disabled={paise === null || (scope === 'SUBJECT' && !subjectId)}
@@ -243,6 +252,7 @@ export function FeeSetupPage() {
           <p className="text-sm text-slate-600">
             {t('feeSetup.maxPerMonth', { amount: formatINR(total) })}
           </p>
+          <p className="text-sm text-slate-600">{t('feeSetup.severalClassFees')}</p>
           {dialog && (
             <ItemDialog cls={cls} replacing={dialog.replacing} onClose={() => setDialog(null)} />
           )}

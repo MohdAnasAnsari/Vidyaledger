@@ -66,6 +66,54 @@ def test_hm_sets_up_subject_fees(client: TestClient, db: Session, freeze_time) -
     assert not_first.status_code == 422
 
 
+def test_class_wide_fees_add_up(client: TestClient, db: Session, freeze_time) -> None:  # type: ignore[no-untyped-def]
+    """Tuition fee + Computer lab may both apply to everyone; the same name twice may not."""
+    freeze_time(JULY_15)
+    world = fee_world(db, class_fee=500)  # "Tuition fee" ₹500 for everyone
+
+    def add(name: str, rupees: int) -> int:
+        response = client.post(
+            "/api/v1/fee-items",
+            json={
+                "class_id": str(world.cls.id),
+                "scope": "CLASS",
+                "name": name,
+                "monthly_amount_paise": rupees * 100,
+                "effective_from_month": "2026-07-01",
+            },
+            headers=world.hm,
+        )
+        return response.status_code
+
+    assert add("Computer lab", 150) == 201
+    duplicate = client.post(
+        "/api/v1/fee-items",
+        json={
+            "class_id": str(world.cls.id),
+            "scope": "CLASS",
+            "name": " tuition FEE ",
+            "monthly_amount_paise": 100,
+            "effective_from_month": "2026-07-01",
+        },
+        headers=world.hm,
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "FEE_ITEM_OVERLAP"
+    assert duplicate.json()["error"]["details"]["existing_name"] == "Tuition fee"
+
+    created = make_student(
+        db, world.cast.school, world.cls, subjects=[world.math], join_date=date(2026, 7, 1)
+    )
+    july = by_month(ledger(client, world, created.student.id))["2026-07"]
+    # Tuition 500 + Computer lab 150 + Math 300.
+    assert july["final_amount_paise"] == 95000
+    assert {line["description"] for line in july["lines"]} == {
+        "Tuition fee",
+        "Computer lab",
+        "Mathematics",
+    }
+
+
 def test_monthly_fee_depends_on_subjects(client: TestClient, db: Session, freeze_time) -> None:  # type: ignore[no-untyped-def]
     """FEE-02: Math only / Math+Eng / Math+Eng+Sci -> 300 / 500 / 900."""
     freeze_time(JULY_15)

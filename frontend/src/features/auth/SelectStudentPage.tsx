@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { BackButton } from '../../components/BackButton';
 import { Card } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth, useMe } from './useAuth';
@@ -8,7 +9,7 @@ import { useAuth, useMe } from './useAuth';
 export function SelectStudentPage() {
   const { t } = useTranslation();
   const me = useMe();
-  const { selectStudent } = useAuth();
+  const { selectStudent, studentId } = useAuth();
   const navigate = useNavigate();
 
   const pick = async (id: string) => {
@@ -19,6 +20,7 @@ export function SelectStudentPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8">
+      {studentId && <BackButton fallback="/more" />}
       <h1 className="mb-1 text-xl font-bold">{t('select.title')}</h1>
       <p className="mb-4 text-slate-700">{t('select.intro')}</p>
       <ul className="space-y-3">

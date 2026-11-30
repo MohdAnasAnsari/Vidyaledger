@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
+import { BackButton } from '../../components/BackButton';
 import { useToast } from '../../components/toast';
 import { Button, Card, Field, Input } from '../../components/ui';
 import { ApiError } from '../../lib/api';
@@ -69,6 +70,7 @@ export function ChangeSecretPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8">
+      {!me.must_change_secret && <BackButton fallback="/more" />}
       <Card>
         <h1 className="text-xl font-bold">
           {t(isStudent ? 'changeSecret.titlePin' : 'changeSecret.titlePassword')}

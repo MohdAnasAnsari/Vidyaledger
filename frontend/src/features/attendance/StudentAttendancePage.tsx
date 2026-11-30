@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { MonthSelect } from '../../components/MonthSelect';
 import { useToast } from '../../components/toast';
 import { Button, Card, ErrorBanner, Notice, PageHeader, Skeleton } from '../../components/ui';
 import { api } from '../../lib/api';
-import { currentMonthIST, formatDate, formatMonth } from '../../lib/format';
+import { currentMonthIST, formatDate } from '../../lib/format';
 import { useAuth, useMe } from '../auth/useAuth';
-import { cellStyle, shiftMonth, type StudentReport, type Summary } from './api';
+import { cellStyle, type StudentReport, type Summary } from './api';
 
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -42,28 +43,30 @@ export function SummaryCards({ summary }: { summary: Summary }) {
   );
 }
 
-export function StudentAttendancePage() {
+/** One student's month: summary, calendar and the PDF report. Used by parents and staff. */
+export function AttendanceMonth({
+  studentId,
+  initialMonth,
+}: {
+  studentId: string;
+  initialMonth?: string | null;
+}) {
   const { t } = useTranslation();
-  const me = useMe();
-  const { studentId } = useAuth();
   const toast = useToast();
-  const [params] = useSearchParams();
-  const [month, setMonth] = useState(params.get('month') ?? currentMonthIST());
+  const [month, setMonth] = useState(initialMonth ?? currentMonthIST());
   const [downloading, setDownloading] = useState(false);
-  const child = me.students.find((s) => s.id === studentId);
 
   const report = useQuery({
     queryKey: ['attendance-report', studentId, month],
     queryFn: ({ signal }) =>
-      api.get<StudentReport>(`/attendance/students/${studentId ?? ''}/report`, { month }, signal),
-    enabled: Boolean(studentId),
+      api.get<StudentReport>(`/attendance/students/${studentId}/report`, { month }, signal),
   });
 
   const downloadPdf = async () => {
     setDownloading(true);
     const tab = window.open('', '_blank');
     try {
-      const blob = await api.get<Blob>(`/attendance/students/${studentId ?? ''}/report`, {
+      const blob = await api.get<Blob>(`/attendance/students/${studentId}/report`, {
         month,
         format: 'pdf',
       });
@@ -79,31 +82,12 @@ export function StudentAttendancePage() {
     }
   };
 
-  if (!child) return <Notice>{t('home.noChildLinked')}</Notice>;
   const data = report.data;
   const leading = data ? (new Date(`${data.month}-01T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
 
   return (
-    <section className="space-y-4">
-      <PageHeader title={t('attendance.of', { name: child.full_name })} />
-      <div className="flex items-center justify-between">
-        <Button
-          variant="secondary"
-          aria-label={t('common.previous')}
-          onClick={() => setMonth(shiftMonth(month, -1))}
-        >
-          ‹
-        </Button>
-        <p className="font-semibold">{formatMonth(month)}</p>
-        <Button
-          variant="secondary"
-          aria-label={t('common.next')}
-          disabled={month >= currentMonthIST()}
-          onClick={() => setMonth(shiftMonth(month, 1))}
-        >
-          ›
-        </Button>
-      </div>
+    <div className="space-y-4">
+      <MonthSelect ariaLabel={t('reports.month')} value={month} onChange={setMonth} />
       {report.isPending && <Skeleton lines={4} />}
       {report.isError && (
         <ErrorBanner message={t('common.loadFailed')} onRetry={() => void report.refetch()} />
@@ -157,6 +141,22 @@ export function StudentAttendancePage() {
           </Button>
         </>
       )}
+    </div>
+  );
+}
+
+export function StudentAttendancePage() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const { studentId } = useAuth();
+  const [params] = useSearchParams();
+  const child = me.students.find((s) => s.id === studentId);
+
+  if (!child) return <Notice>{t('home.noChildLinked')}</Notice>;
+  return (
+    <section className="space-y-4">
+      <PageHeader title={t('attendance.of', { name: child.full_name })} />
+      <AttendanceMonth studentId={child.id} initialMonth={params.get('month')} />
     </section>
   );
 }

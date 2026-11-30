@@ -130,7 +130,12 @@ def update_settings(
     return after
 
 
-def set_logo_path(session: Session, actor: Actor, logo_path: str) -> None:
+def logo_version(logo_path: str | None) -> str | None:
+    """Short token that changes with every upload (the key's file name)."""
+    return logo_path.rsplit("/", 1)[-1] if logo_path else None
+
+
+def set_logo_path(session: Session, actor: Actor, logo_path: str | None) -> None:
     row = _settings_row(session)
     data = SchoolSettingsData.model_validate(row.settings)
     audit.record(
