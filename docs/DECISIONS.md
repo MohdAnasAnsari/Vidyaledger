@@ -478,3 +478,13 @@ API makes many short database round trips per request, so the API and the DB mus
 Mumbai → Singapore adds about 60 ms per query, which is up to a second per page. The phone → Singapore
 hop happens once per request. Use the session pooler (5432) for migrations and backups, because the
 free direct connection is IPv6-only. The Supabase Data API is switched off. *(Deploy, Claude)*
+
+**D-106: The phone wakes Render by calling it directly.** While the free instance sleeps, a request
+that arrives through Vercel's `/api` rewrite gets an instant `502` with `x-render-routing: no-deploy`
+and does not wake it; a request straight to `*.onrender.com` does (about 40 s). So on start-up,
+on reopening after 10 minutes, and after any failed API call, the app also sends one `no-cors`,
+cookie-less `GET` to Render's `/api/v1/health` (`lib/serverWake.ts`, at most one in flight, at most
+every 15 s). It keeps polling the same-origin `/api/v1/health` to know when it is ready, and all
+real API calls stay same-origin (D-021). The URL is taken from the `vercel.json` rewrite on Vercel
+builds only (`VERCEL=1`), so local runs and E2E never call production. E2E points it at the local
+API instead. CSP `connect-src` now also allows the Render origin (amends D-098). *(Deploy, Claude)*

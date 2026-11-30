@@ -40,6 +40,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run build && npm run preview',
+    // The direct "wake Render" call goes to the local API instead of production.
+    env: { VITE_API_WAKE_URL: '/api/v1/health?wake=1' },
     url: `http://localhost:${String(PORT)}`,
     reuseExistingServer: !isCI,
     timeout: 180_000,

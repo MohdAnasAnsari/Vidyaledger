@@ -8,10 +8,16 @@ test.describe('sleeping server', () => {
   test('login shows a 1:30 countdown and logs in by itself once the server answers', async ({
     page,
   }) => {
-    await page.route('**/api/**', (route) => route.abort()); // Render asleep
+    const wakeCalls: string[] = [];
+    await page.route('**/api/**', (route) => {
+      // The direct call to the API's own address, which is what wakes Render.
+      if (route.request().url().includes('wake=1')) wakeCalls.push(route.request().url());
+      return route.abort(); // Render asleep
+    });
     await page.goto('/login');
     await expect(page.getByText('Waking up the server')).toBeVisible();
     await expect(page.getByText(/^1:[0-3]\d$/)).toBeVisible();
+    expect(wakeCalls.length).toBeGreaterThan(0);
 
     await page.getByRole('tab', { name: 'Teacher / Headmaster' }).click();
     await page.getByLabel('Mobile number').fill(ACCOUNTS.headmaster.phone);
