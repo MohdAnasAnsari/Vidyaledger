@@ -7,6 +7,11 @@
  * countdown starts and we keep pinging until it does. One shared state for the whole
  * app, so the login screen, the start-up splash and the signed-in shell all show the
  * same countdown.
+ *
+ * Render only wakes for requests sent straight to it: while it sleeps, a request that
+ * comes through Vercel's /api rewrite just gets an instant 502 ("no-deploy"). So the
+ * phone itself also calls the API's own address (VITE_API_WAKE_URL, set on Vercel builds)
+ * to wake it, and keeps using /api to see when it is ready.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
@@ -19,6 +24,10 @@ const GAP_MS = 3_000;
 const GAP_OVERDUE_MS = 10_000;
 /** Back in the app after this long: the server has probably gone to sleep again. */
 const IDLE_RECHECK_MS = 10 * 60_000;
+/** The API's direct health URL (empty: no direct wake call, e.g. local dev and E2E). */
+const WAKE_URL = import.meta.env.VITE_API_WAKE_URL;
+/** Don't send the direct wake call more often than this. */
+const NUDGE_GAP_MS = 15_000;
 
 export type WakePhase = 'idle' | 'checking' | 'waking' | 'ready';
 
@@ -31,6 +40,8 @@ interface WakeState {
 let state: WakeState = { phase: 'idle', deadline: null };
 let lastOk = 0;
 let running = false;
+let nudging = false;
+let lastNudge = 0;
 const listeners = new Set<() => void>();
 const readyListeners = new Set<() => void>();
 let waiters: (() => void)[] = [];
@@ -62,6 +73,28 @@ async function ping(): Promise<boolean> {
   }
 }
 
+/**
+ * Wake the API by calling it directly. The answer can't be read (no-cors, cross-origin)
+ * and doesn't need to be: arriving is what wakes it. Render holds the request open while
+ * the server starts (about a minute), so one call is in flight at a time.
+ */
+function nudge(): void {
+  if (!WAKE_URL || nudging || Date.now() - lastNudge < NUDGE_GAP_MS) return;
+  nudging = true;
+  lastNudge = Date.now();
+  fetch(WAKE_URL, {
+    mode: 'no-cors',
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  })
+    .then((response) => response.text()) // drain it, or the browser keeps the request open
+    .catch(() => undefined)
+    .finally(() => {
+      nudging = false;
+    });
+}
+
 /** Any successful API answer proves the server is up. */
 export function markServerReady(): void {
   lastOk = Date.now();
@@ -81,6 +114,7 @@ function startCountdown(): void {
 
 async function run(): Promise<void> {
   if (state.phase !== 'waking') update({ phase: 'checking' });
+  nudge(); // every app start / reopen / failed request: costs one tiny call when it is awake
   const first = ping();
   const quick = await Promise.race([first, sleep(QUICK_MS).then(() => null)]);
   if (quick === true) {
@@ -93,6 +127,7 @@ async function run(): Promise<void> {
     if (state.phase === 'ready') return; // another request got through first
     const overdue = state.deadline !== null && Date.now() > state.deadline;
     await sleep(overdue ? GAP_OVERDUE_MS : GAP_MS);
+    nudge(); // again if the last direct call ended without waking it
     ok = await ping();
   }
   if (ok) markServerReady();

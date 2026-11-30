@@ -6,16 +6,31 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const BRAND = '#4338ca';
 
+const vercel = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+  rewrites: { source: string; destination: string }[];
+  headers: { source: string; headers: { key: string; value: string }[] }[];
+};
+
 /** Security headers (CSP etc.) live in vercel.json; `vite preview` (E2E) serves the same ones. */
 function productionHeaders(): Record<string, string> {
-  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
-    headers: { source: string; headers: { key: string; value: string }[] }[];
-  };
-  const all = config.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  const all = vercel.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
   // HSTS on plain-http localhost would only confuse the browser.
   return Object.fromEntries(
     all.filter((h) => h.key !== 'Strict-Transport-Security').map((h) => [h.key, h.value]),
   );
+}
+
+/**
+ * The API's own health URL, which the app calls to wake Render (see lib/serverWake.ts).
+ * Vercel builds take it from the /api rewrite; elsewhere it is off unless VITE_API_WAKE_URL
+ * is set, so local runs and E2E never call production.
+ */
+function apiWakeUrl(env: Record<string, string>): string {
+  if (env.VITE_API_WAKE_URL !== undefined) return env.VITE_API_WAKE_URL;
+  if (env.VERCEL !== '1') return '';
+  const api = vercel.rewrites.find((r) => r.source === '/api/:path*');
+  if (!api) throw new Error('vercel.json: no /api rewrite to take the wake URL from');
+  return api.destination.replace(':path*', 'v1/health');
 }
 
 export default defineConfig(({ mode }) => {
@@ -26,6 +41,9 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    define: {
+      'import.meta.env.VITE_API_WAKE_URL': JSON.stringify(apiWakeUrl(env)),
+    },
     plugins: [
       react(),
       tailwindcss(),

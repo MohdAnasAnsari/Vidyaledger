@@ -96,7 +96,9 @@ sign in with GitHub: [supabase.com](https://supabase.com), [render.com](https://
 
 ### 3.3 Vercel (web app)
 1. In [`frontend/vercel.json`](../frontend/vercel.json), replace
-   `https://vidyaledger-api.onrender.com` with your Render URL (D-021). Commit, then merge to `main`.
+   `https://vidyaledger-api.onrender.com` with your Render URL (D-021) in **both** places: the `/api`
+   rewrite and the CSP `connect-src` (the app calls Render directly to wake it, D-106). Commit, then
+   merge to `main`.
 2. **Add New → Project**, import the repo, set **Root Directory** to `frontend`. The framework is
    detected as Vite and the output is `dist`. Deploy.
 3. `vercel.json` also:
